@@ -1,0 +1,91 @@
+// Zeno Standard Library - I/O Module
+// Provides basic input/output functionality
+
+// Print a string to stdout
+pub fn print(msg: string) {
+    // C: printf("%s", msg);
+}
+
+// Print a string with newline
+pub fn println(msg: string) {
+    // C: printf("%s\n", msg);
+}
+
+// Print formatted string
+pub fn printf(format: string, args: any) {
+    // C: printf(format, ...args);
+}
+
+// Read a line from stdin
+pub fn read_line() -> string {
+    // C: fgets() wrapper
+    return "";
+}
+
+// Print an error message to stderr
+pub fn eprint(msg: string) {
+    // C: fprintf(stderr, "%s", msg);
+}
+
+// Print an error message with newline to stderr
+pub fn eprintln(msg: string) {
+    // C: fprintf(stderr, "%s\n", msg);
+}
+
+// File handle type
+pub struct File {
+    handle: any,  // C: FILE*
+    path: string,
+    mode: string
+}
+
+// File operations
+extend File {
+    // Open a file
+    pub fn open(path: string, mode: string) -> Result {
+        // C: fopen(path, mode)
+        return Result.Ok(File { handle: :nil, path: path, mode: mode });
+    }
+    
+    // Read entire file contents
+    pub fn read_all(self) -> Result {
+        // C: Read file into buffer
+        return Result.Ok("");
+    }
+    
+    // Write string to file
+    pub fn write(self, content: string) -> Result {
+        // C: fwrite/fputs
+        return Result.Ok(:nil);
+    }
+    
+    // Write string with newline
+    pub fn writeln(self, content: string) -> Result {
+        // C: fprintf(file, "%s\n", content)
+        return Result.Ok(:nil);
+    }
+    
+    // Close the file
+    pub fn close(self) -> Result {
+        // C: fclose
+        return Result.Ok(:nil);
+    }
+    
+    // Check if file exists
+    pub fn exists(path: string) -> bool {
+        // C: access() or stat()
+        return false;
+    }
+    
+    // Delete a file
+    pub fn delete(path: string) -> Result {
+        // C: remove()
+        return Result.Ok(:nil);
+    }
+}
+
+// Result type for I/O operations
+pub enum Result {
+    Ok(any),
+    Err(string)
+}

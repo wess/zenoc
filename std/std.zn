@@ -1,0 +1,84 @@
+// Zeno Standard Library - Main Module
+// Re-exports all standard library modules
+
+// Core I/O functionality
+pub import { 
+    print, 
+    println, 
+    printf,
+    read_line,
+    eprint, 
+    eprintln,
+    File 
+} from "std/io/io";
+
+// Collections
+pub import { 
+    Array,
+    HashMap,
+    HashSet 
+} from "std/collections";
+
+// Memory management
+pub import {
+    alloc,
+    calloc,
+    realloc,
+    free,
+    copy,
+    move,
+    set,
+    compare,
+    Box,
+    Rc,
+    Arena
+} from "std/mem/mem";
+
+// String utilities
+pub import {
+    StringBuilder,
+    len,
+    is_empty,
+    to_upper,
+    to_lower,
+    trim,
+    trim_start,
+    trim_end,
+    starts_with,
+    ends_with,
+    contains,
+    find,
+    rfind,
+    replace,
+    replace_first,
+    split,
+    split_whitespace,
+    join,
+    substring,
+    char_at,
+    repeat,
+    pad_left,
+    pad_right,
+    parse_int,
+    parse_float,
+    from_int,
+    from_float,
+    reverse,
+    compare,
+    compare_ignore_case
+} from "std/string/string";
+
+// Common types used across modules
+pub enum Result {
+    Ok(any),
+    Err(string)
+}
+
+pub enum Option {
+    Some(any),
+    None
+}
+
+// Version information
+pub const VERSION = "0.1.0";
+pub const STD_VERSION = "0.1.0";

@@ -1,0 +1,243 @@
+// Advanced Memory Management in Zeno
+// Demonstrates ownership, regions, and smart pointers
+
+// Linear type that must be consumed exactly once
+linear struct DatabaseConnection {
+    handle: any,
+    name: string
+}
+
+// Value with ownership semantics
+owned struct LargeData {
+    buffer: any,
+    size: int
+}
+
+// Example of ownership transfer
+fn transfer_ownership() {
+    // Create owned value
+    let data = LargeData { 
+        buffer: alloc(1024 * 1024),  // 1MB
+        size: 1024 * 1024 
+    };
+    
+    // Transfer ownership - data is moved
+    let new_owner = move data;
+    // data is no longer valid here - compiler error if used
+    
+    process_data(move new_owner);  // Transfer to function
+    // new_owner is no longer valid here
+}
+
+// Borrowing without ownership transfer
+fn borrowing_example() {
+    let data = LargeData { 
+        buffer: alloc(1024),
+        size: 1024 
+    };
+    
+    // Immutable borrow - can have multiple
+    let ref1 = &data;
+    let ref2 = &data;
+    print_size(ref1);
+    print_size(ref2);
+    
+    // Mutable borrow - exclusive
+    let mut_ref = &mut data;
+    modify_data(mut_ref);
+    // Can't use ref1 or ref2 while mut_ref exists
+    
+    // data is still valid here
+    cleanup(move data);
+}
+
+// Region-based allocation for temporary data
+fn process_with_regions() {
+    // Create a region for temporary allocations
+    region temp {
+        // All allocations in this block use the temp region
+        let buffer1 = region_alloc(1024);
+        let buffer2 = region_alloc(2048);
+        let buffer3 = region_alloc(4096);
+        
+        // Process data using these buffers
+        let result = compute(buffer1, buffer2, buffer3);
+        
+        // Only result escapes the region (if it's not region-allocated)
+        // All region allocations are freed here automatically
+    }
+    
+    // Nested regions
+    region outer {
+        let outer_data = region_alloc(1000);
+        
+        region inner {
+            let inner_data = region_alloc(500);
+            // inner_data is freed here
+        }
+        
+        // outer_data still valid
+        // outer_data freed here
+    }
+}
+
+// Linear types for resource management
+fn linear_resource_example() {
+    // Linear type must be consumed
+    linear let conn = DatabaseConnection.connect("mydb");
+    
+    // Pattern 1: Consume by using
+    match conn.query("SELECT * FROM users") {
+        Ok(results) => process_results(results),
+        Err(error) => {
+            // Must still consume conn
+            conn.close();  // Consumes conn
+        }
+    }
+    
+    // Pattern 2: Pass ownership
+    linear let file = File.open("data.txt");
+    process_file(consume file);  // Explicitly consume
+    // file is no longer available
+}
+
+// Smart pointer types
+fn smart_pointers() {
+    // Unique ownership (like unique_ptr)
+    let unique = Box.new(42);
+    let value = unique.get();  // Can access
+    let taken = unique.take();  // Takes ownership of inner value
+    
+    // Reference counted (like shared_ptr)
+    let shared = Rc.new("shared data");
+    let clone1 = shared.clone();  // Increases ref count
+    let clone2 = shared.clone();  // Increases ref count
+    
+    // Weak references to break cycles
+    let weak = Weak.from(&shared);
+    match weak.upgrade() {
+        Some(strong) => use_data(strong),
+        None => println("Data was freed")
+    }
+    
+    // Arena allocator for bulk operations
+    let arena = Arena.new(1024 * 1024);  // 1MB arena
+    
+    // Allocate from arena - very fast
+    let obj1 = arena.alloc_type(MyStruct);
+    let obj2 = arena.alloc_type(MyStruct);
+    let obj3 = arena.alloc_type(MyStruct);
+    
+    arena.reset();  // Free everything at once
+}
+
+// Escape analysis example
+fn escape_analysis() {
+    // Compiler analyzes: doesn't escape → stack allocated
+    let local = Point { x: 10, y: 20 };
+    
+    // Compiler analyzes: escapes → heap allocated
+    let escaped = create_point();
+    
+    // Explicit heap allocation
+    let heap = Box.new(Point { x: 5, y: 5 });
+    
+    return escaped;  // This one escapes the function
+}
+
+// Memory pools for specific types
+pool<Point, 1000> point_pool;      // Pre-allocated pool of 1000 Points
+pool<String, 100> string_pool;     // Pre-allocated pool of 100 Strings
+
+fn pooled_allocation() {
+    // Allocate from pool - O(1) operation
+    let p1 = point_pool.alloc(Point { x: 1, y: 2 });
+    let p2 = point_pool.alloc(Point { x: 3, y: 4 });
+    
+    // Automatic return to pool when out of scope
+    {
+        let temp = point_pool.alloc(Point { x: 5, y: 6 });
+    }  // temp returned to pool here
+    
+    // Can check pool statistics
+    println($"Points allocated: {point_pool.used()}");
+    println($"Points available: {point_pool.available()}");
+}
+
+// Phantom types for compile-time lifetime checking
+fn phantom_lifetime<'a>(data: &'a Array) -> Ref<'a, int> {
+    // Returned reference tied to input lifetime 'a
+    return data.get_ref(0);
+    // Compiler ensures returned ref doesn't outlive data
+}
+
+// Defer for cleanup (RAII-style)
+fn defer_cleanup() {
+    let resource = acquire_resource();
+    defer resource.release();  // Will run at scope exit
+    
+    if some_condition() {
+        return;  // defer still runs
+    }
+    
+    potentially_failing_operation()?;  // defer runs even on early return
+    
+    // defer runs here too
+}
+
+// Type-state pattern for protocol enforcement
+struct File<State> {
+    handle: any,
+    _state: State
+}
+
+impl File<Closed> {
+    fn open(path: string) -> File<Open> {
+        // Can only open from Closed state
+    }
+}
+
+impl File<Open> {
+    fn read(self) -> (string, File<Open>) {
+        // Returns self to maintain state
+    }
+    
+    fn close(self) -> File<Closed> {
+        // Transitions to Closed state
+    }
+}
+
+// Memory usage introspection
+fn memory_diagnostics() {
+    // Track allocations
+    debug_allocations(true);
+    
+    let before = memory_usage();
+    
+    // Do some work
+    let data = allocate_large_structure();
+    
+    let after = memory_usage();
+    
+    println($"Memory allocated: {after - before} bytes");
+    println($"Peak memory: {peak_memory()} bytes");
+    println($"Allocations: {allocation_count()}");
+    
+    // Memory profiling
+    if profile_memory() {
+        dump_memory_profile("memory.prof");
+    }
+}
+
+fn main() {
+    // Demonstrate different memory strategies
+    transfer_ownership();
+    borrowing_example();
+    process_with_regions();
+    smart_pointers();
+    pooled_allocation();
+    defer_cleanup();
+    memory_diagnostics();
+    
+    return 0;
+}

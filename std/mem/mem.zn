@@ -1,0 +1,193 @@
+// Zeno Standard Library - Memory Management
+// Provides safe memory allocation and management utilities
+
+// Allocate memory for n bytes
+pub fn alloc(size: int) -> any {
+    // C: malloc(size)
+    return :nil;
+}
+
+// Allocate and zero-initialize memory
+pub fn calloc(count: int, size: int) -> any {
+    // C: calloc(count, size)
+    return :nil;
+}
+
+// Reallocate memory block
+pub fn realloc(ptr: any, new_size: int) -> any {
+    // C: realloc(ptr, new_size)
+    return :nil;
+}
+
+// Free allocated memory
+pub fn free(ptr: any) {
+    // C: free(ptr)
+}
+
+// Copy memory from source to destination
+pub fn copy(dest: any, src: any, size: int) {
+    // C: memcpy(dest, src, size)
+}
+
+// Move memory (handles overlapping regions)
+pub fn move(dest: any, src: any, size: int) {
+    // C: memmove(dest, src, size)
+}
+
+// Set memory to a value
+pub fn set(ptr: any, value: int, size: int) {
+    // C: memset(ptr, value, size)
+}
+
+// Compare memory regions
+pub fn compare(ptr1: any, ptr2: any, size: int) -> int {
+    // C: memcmp(ptr1, ptr2, size)
+    return 0;
+}
+
+// Smart pointer with automatic cleanup
+pub struct Box {
+    data: any,
+    size: int,
+    destructor: fn(any)  // Optional destructor function
+}
+
+extend Box {
+    // Create a new boxed value
+    pub fn new(value: any, size: int) -> Box {
+        const ptr = alloc(size);
+        copy(ptr, value, size);
+        
+        return Box {
+            data: ptr,
+            size: size,
+            destructor: :nil
+        };
+    }
+    
+    // Create box with custom destructor
+    pub fn with_destructor(value: any, size: int, destructor: fn(any)) -> Box {
+        const ptr = alloc(size);
+        copy(ptr, value, size);
+        
+        return Box {
+            data: ptr,
+            size: size,
+            destructor: destructor
+        };
+    }
+    
+    // Get the inner value
+    pub fn get(self) -> any {
+        return self.data;
+    }
+    
+    // Take ownership of the inner value
+    pub fn take(mut self) -> any {
+        const data = self.data;
+        self.data = :nil;
+        return data;
+    }
+    
+    // Manually drop the box
+    pub fn drop(mut self) {
+        if self.data != :nil {
+            if self.destructor != :nil {
+                // Call custom destructor
+            }
+            free(self.data);
+            self.data = :nil;
+        }
+    }
+}
+
+// Reference-counted smart pointer
+pub struct Rc {
+    data: any,
+    count: any,  // Pointer to reference count
+    size: int
+}
+
+extend Rc {
+    // Create a new reference-counted value
+    pub fn new(value: any, size: int) -> Rc {
+        const ptr = alloc(size);
+        copy(ptr, value, size);
+        
+        // Allocate counter
+        const count_ptr = alloc(4);  // Size of int
+        set(count_ptr, 1, 4);
+        
+        return Rc {
+            data: ptr,
+            count: count_ptr,
+            size: size
+        };
+    }
+    
+    // Clone (increase reference count)
+    pub fn clone(self) -> Rc {
+        // Increment reference count
+        return Rc {
+            data: self.data,
+            count: self.count,
+            size: self.size
+        };
+    }
+    
+    // Get the inner value
+    pub fn get(self) -> any {
+        return self.data;
+    }
+    
+    // Get current reference count
+    pub fn strong_count(self) -> int {
+        // Read count from pointer
+        return 1;
+    }
+    
+    // Drop (decrease reference count)
+    pub fn drop(mut self) {
+        // Decrement count, free if zero
+    }
+}
+
+// Arena allocator for batch allocation
+pub struct Arena {
+    buffer: any,
+    size: int,
+    used: int
+}
+
+extend Arena {
+    // Create new arena with given size
+    pub fn new(size: int) -> Arena {
+        return Arena {
+            buffer: alloc(size),
+            size: size,
+            used: 0
+        };
+    }
+    
+    // Allocate from arena
+    pub fn alloc(mut self, size: int) -> any {
+        if self.used + size > self.size {
+            return :nil;  // Out of space
+        }
+        
+        const ptr = self.buffer + self.used;
+        self.used = self.used + size;
+        return ptr;
+    }
+    
+    // Reset arena (free all allocations)
+    pub fn reset(mut self) {
+        self.used = 0;
+    }
+    
+    // Destroy arena
+    pub fn destroy(mut self) {
+        free(self.buffer);
+        self.buffer = :nil;
+    }
+}

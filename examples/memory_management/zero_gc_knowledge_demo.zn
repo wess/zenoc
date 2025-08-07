@@ -1,0 +1,297 @@
+// Zero GC Knowledge Demo
+// Developers write simple code, compiler handles all memory management
+
+import { println, File } from "std/io";
+import { spawn, join } from "std/thread";
+
+// Example 1: Simple local processing
+// Developer view: just normal code
+// Compiler: detects local-only usage → stack allocation
+fn simple_processing() -> int {
+    let data = vec![1, 2, 3, 4, 5];
+    let doubled = data.map(|x| x * 2);
+    let sum = doubled.iter().sum();
+    
+    return sum;
+    // Compiler automatically inserts cleanup for data and doubled
+}
+
+// Example 2: File handling
+// Developer view: straightforward file operations  
+// Compiler: automatically inserts resource cleanup
+fn file_processing() -> String {
+    let file = File.open("config.txt");
+    let content = file.read_all();
+    
+    if content.is_empty() {
+        return "No configuration found";
+    }
+    
+    let processed = content.trim().to_uppercase();
+    return processed;
+    
+    // Compiler automatically ensures file is closed
+    // No defer, no RAII, no manual cleanup needed
+}
+
+// Example 3: Collection operations
+// Developer view: functional programming style
+// Compiler: optimizes with copy-on-write, smart allocation
+fn collection_operations() -> Vec<String> {
+    let numbers = vec![1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
+    
+    // These operations are optimized automatically
+    let filtered = numbers.filter(|&x| x % 2 == 0);
+    let strings = filtered.map(|x| $"Number: {x}");
+    let collected = strings.collect();
+    
+    // Cheap copying - shares storage until mutation
+    let backup = collected;
+    
+    return collected;
+    // backup automatically cleaned up
+}
+
+// Example 4: Sharing data across threads
+// Developer view: natural parallel processing
+// Compiler: automatically inserts reference counting when needed
+fn parallel_processing() -> Vec<int> {
+    let expensive_data = generate_expensive_data();
+    
+    // Compiler detects: data used in multiple threads
+    // Automatically converts to reference counted sharing
+    let task1 = spawn(|| process_chunk(expensive_data, 0, 100));
+    let task2 = spawn(|| process_chunk(expensive_data, 100, 200));
+    let task3 = spawn(|| process_chunk(expensive_data, 200, 300));
+    
+    let results = vec![
+        task1.join(),
+        task2.join(), 
+        task3.join()
+    ];
+    
+    return results.into_iter().flatten().collect();
+    // All sharing and cleanup handled automatically
+}
+
+// Example 5: Large temporary data processing
+// Developer view: straightforward data pipeline
+// Compiler: uses region allocation for efficient cleanup
+fn bulk_data_processing() -> Summary {
+    // Compiler detects: large temporary allocations
+    let raw_data = load_huge_dataset();         // 100MB of data
+    let cleaned_data = clean_data(raw_data);    // Another 100MB
+    let transformed = transform(cleaned_data);  // Yet another 100MB
+    let analyzed = analyze_patterns(transformed); // More data
+    
+    let summary = create_summary(analyzed);     // Small result
+    
+    return summary;  // Only summary escapes
+    
+    // Compiler: all the large temporary data (400MB+) freed efficiently
+    // Uses region allocation - bulk deallocation in one operation
+}
+
+// Example 6: Recursive data structures
+// Developer view: natural tree operations
+// Compiler: handles cycles and sharing automatically
+fn tree_operations() -> int {
+    struct TreeNode {
+        value: int,
+        children: Vec<TreeNode>
+    }
+    
+    let root = TreeNode {
+        value: 1,
+        children: vec![
+            TreeNode { value: 2, children: vec![] },
+            TreeNode { value: 3, children: vec![
+                TreeNode { value: 4, children: vec![] },
+                TreeNode { value: 5, children: vec![] }
+            ]}
+        ]
+    };
+    
+    // Traverse tree naturally
+    fn sum_tree(node: &TreeNode) -> int {
+        let mut sum = node.value;
+        for child in &node.children {
+            sum += sum_tree(child);
+        }
+        return sum;
+    }
+    
+    let total = sum_tree(&root);
+    return total;
+    
+    // Entire tree cleaned up automatically, no cycles
+}
+
+// Example 7: Error handling with automatic cleanup
+// Developer view: clean error handling
+// Compiler: ensures cleanup even on early returns
+fn error_handling_example() -> Result<String> {
+    let file1 = File.open("input.txt")?;
+    let content1 = file1.read_all();
+    
+    let file2 = File.open("config.txt")?;
+    let config = file2.read_all();
+    
+    if config.is_empty() {
+        return Err("No configuration");  // Both files cleaned up
+    }
+    
+    let processed = process_with_config(content1, config);
+    
+    if processed.is_empty() {
+        return Err("Processing failed");  // Cleanup still happens
+    }
+    
+    let file3 = File.create("output.txt")?;
+    file3.write_all(&processed);
+    
+    return Ok("Success");
+    // All files cleaned up regardless of exit path
+}
+
+// Example 8: String manipulation
+// Developer view: simple string operations
+// Compiler: optimizes string storage and copying
+fn string_manipulation() -> String {
+    let base = "Hello";
+    let name = "World";
+    
+    // Compiler optimizes string operations
+    let greeting = $"{base}, {name}!";
+    let uppercase = greeting.to_uppercase();
+    let repeated = uppercase.repeat(3);
+    let trimmed = repeated.trim();
+    
+    return trimmed.to_string();
+    
+    // All intermediate strings cleaned up optimally
+}
+
+// Example 9: Complex data flow
+// Developer view: natural data transformations
+// Compiler: optimizes entire pipeline
+fn complex_data_flow() -> Report {
+    // Load data from multiple sources
+    let users = load_users();
+    let orders = load_orders();  
+    let products = load_products();
+    
+    // Join data together
+    let user_orders = users.join(orders, |u| u.id, |o| o.user_id);
+    let full_data = user_orders.join(products, |uo| uo.product_id, |p| p.id);
+    
+    // Process and analyze
+    let filtered = full_data.filter(|item| item.is_valid());
+    let grouped = filtered.group_by(|item| item.category);
+    let summarized = grouped.map(|(category, items)| {
+        CategorySummary {
+            category: category,
+            count: items.len(),
+            total_value: items.iter().map(|i| i.value).sum()
+        }
+    });
+    
+    // Generate report
+    let report = Report {
+        summaries: summarized.collect(),
+        timestamp: now(),
+        total_records: filtered.len()
+    };
+    
+    return report;
+    
+    // All intermediate data structures cleaned up efficiently
+    // Compiler optimizes the entire pipeline
+}
+
+// Example 10: Real-world web service example
+fn web_service_handler(request: Request) -> Response {
+    // Parse request
+    let user_id = request.get_user_id()?;
+    let params = request.parse_json()?;
+    
+    // Database operations
+    let user = database.find_user(user_id)?;
+    let permissions = load_user_permissions(user_id);
+    
+    if !permissions.can_access(&params.resource) {
+        return Response.forbidden("Access denied");
+    }
+    
+    // Business logic
+    let data = load_resource_data(&params.resource);
+    let processed = apply_user_filters(data, &user.preferences);
+    let paginated = paginate(processed, params.page, params.limit);
+    
+    // Build response
+    let response_data = ResponseData {
+        items: paginated.items,
+        total: paginated.total,
+        page: paginated.page,
+        user: user.public_info()
+    };
+    
+    return Response.ok(response_data.to_json());
+    
+    // All temporary objects, database connections, etc. cleaned up
+    // No memory leaks, no manual cleanup, no GC configuration
+}
+
+// What developers DON'T need to know or do:
+//
+// ❌ Arc<T>, Rc<T>, Box<T> - no explicit smart pointers
+// ❌ .clone(), &borrowing - no manual reference management  
+// ❌ lifetime annotations <'a> - no explicit lifetimes
+// ❌ move semantics - no manual moves
+// ❌ defer/finally blocks - no manual cleanup
+// ❌ GC tuning parameters - no configuration
+// ❌ Memory profiling - no performance monitoring needed
+// ❌ Reference cycles - no cycle detection needed
+
+fn main() -> int {
+    println("=== Zero GC Knowledge Demo ===");
+    println("All memory management is automatic and invisible!");
+    
+    // Each example just works without any memory considerations
+    let sum = simple_processing();
+    println($"Simple processing sum: {sum}");
+    
+    let file_content = file_processing();
+    println($"File content: {file_content}");
+    
+    let collection_result = collection_operations();
+    println($"Collection operations: {collection_result.len()} items");
+    
+    let parallel_result = parallel_processing();
+    println($"Parallel processing: {parallel_result.len()} results");
+    
+    let bulk_summary = bulk_data_processing();
+    println($"Bulk processing summary: {bulk_summary}");
+    
+    let tree_sum = tree_operations();
+    println($"Tree sum: {tree_sum}");
+    
+    match error_handling_example() {
+        Ok(msg) => println($"Error handling: {msg}"),
+        Err(e) => println($"Error: {e}")
+    }
+    
+    let manipulated = string_manipulation();
+    println($"String manipulation: {manipulated}");
+    
+    let report = complex_data_flow();
+    println($"Complex data flow: {report.summaries.len()} categories");
+    
+    // Developer experience: just write code, everything works efficiently
+    println("\n✅ All memory automatically managed");
+    println("✅ No GC pauses or configuration"); 
+    println("✅ No manual memory management");
+    println("✅ Optimal performance automatically");
+    
+    return 0;
+}

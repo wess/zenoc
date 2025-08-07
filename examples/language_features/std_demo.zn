@@ -1,0 +1,81 @@
+// Demo of Zeno Standard Library usage
+
+import { println, print, read_line, File } from "std/io";
+import { Array, HashMap } from "std/collections";
+import { len, trim, split, join, to_upper } from "std/string";
+import { Box, alloc, free } from "std/mem";
+
+fn main() -> int {
+    // I/O operations
+    println("Welcome to Zeno!");
+    print("Enter your name: ");
+    const name = read_line();
+    println($"Hello, {trim(name)}!");
+    
+    // String operations
+    const message = "hello world";
+    const upper = to_upper(message);
+    println($"Uppercase: {upper}");
+    
+    const sentence = "one,two,three,four";
+    const parts = split(sentence, ",");
+    const joined = join(parts, " - ");
+    println($"Joined: {joined}");
+    
+    // Collections
+    let arr = Array.new();
+    arr.push(1);
+    arr.push(2);
+    arr.push(3);
+    println($"Array length: {arr.len()}");
+    
+    let map = HashMap.new();
+    map.insert("name", "Alice");
+    map.insert("age", "30");
+    
+    match map.get("name") {
+        Option.Some(value) => println($"Name: {value}"),
+        Option.None => println("Name not found")
+    }
+    
+    // File operations
+    const file_result = File.open("test.txt", "w");
+    match file_result {
+        Result.Ok(file) => {
+            file.writeln("Hello from Zeno!");
+            file.writeln("This is a test file.");
+            file.close();
+            println("File written successfully");
+        },
+        Result.Err(error) => {
+            println($"Error opening file: {error}");
+        }
+    }
+    
+    // Memory management
+    const data = Box.new(42, 4);
+    const value = data.get();
+    println($"Boxed value: {value}");
+    data.drop();
+    
+    // Check if file exists
+    if File.exists("test.txt") {
+        println("test.txt exists!");
+        
+        // Read the file
+        const read_result = File.open("test.txt", "r");
+        match read_result {
+            Result.Ok(file) => {
+                const content = file.read_all();
+                match content {
+                    Result.Ok(text) => println($"File content: {text}"),
+                    Result.Err(error) => println($"Read error: {error}")
+                }
+                file.close();
+            },
+            Result.Err(error) => println($"Open error: {error}")
+        }
+    }
+    
+    return 0;
+}

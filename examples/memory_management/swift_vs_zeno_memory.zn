@@ -1,0 +1,328 @@
+// Swift vs Zeno Memory Management Comparison
+
+// ========================================
+// SWIFT-STYLE: ARC by Default
+// ========================================
+
+// Like Swift: Classes use ARC automatically
+class DataProcessor {
+    data: Vec<int>,
+    name: string
+    
+    fn new(name: string) -> DataProcessor {
+        return DataProcessor {
+            data: vec![],
+            name: name
+        };
+    }
+    
+    fn add_data(mut self, value: int) {
+        self.data.push(value);
+    }
+}
+
+// Like Swift: Structs are value types (copied)
+struct Point {
+    x: f64,
+    y: f64
+}
+
+fn swift_style_example() {
+    // ARC automatically manages memory
+    let processor1 = DataProcessor.new("main");     // ref_count = 1
+    let processor2 = processor1;                    // ref_count = 2 (retain)
+    
+    // Value semantics for structs
+    let point1 = Point { x: 1.0, y: 2.0 };
+    let point2 = point1;    // Copied, not referenced
+    // point1 and point2 are independent
+    
+    println($"Processor name: {processor1.name}");
+    // processor1 and processor2 go out of scope
+    // ref_count decrements automatically
+}
+
+// ========================================
+// ZENO ENHANCEMENTS: Beyond Swift
+// ========================================
+
+fn zeno_enhancements() {
+    // 1. Non-atomic ARC for single-threaded performance
+    let local_data = LocalArc.new(DataProcessor.new("local"));
+    
+    // 2. Atomic ARC when thread-safety is needed
+    let shared_data = AtomicArc.new(DataProcessor.new("shared"));
+    
+    // 3. Unique ownership (not available in Swift)
+    let owned_data = Own.new(DataProcessor.new("owned"));
+    let moved_data = owned_data.take();  // Move ownership
+    
+    // 4. Scope-based allocation (not in Swift)
+    scoped {
+        let temp_processor = DataProcessor.new("temp");
+        let result = temp_processor.compute();
+        return result;  // Only result escapes, temp_processor freed
+    };
+    
+    // 5. Region allocation for batch processing
+    region batch_work {
+        let processors = Vec.with_capacity(1000);
+        for i in 0..1000 {
+            let processor = DataProcessor.new($"batch_{i}");
+            processors.push(processor);
+        }
+        let results = process_batch(processors);
+        // All processors freed at once when region ends
+        return results;
+    };
+    
+    // 6. Linear types for resource management (not in Swift)
+    linear let file = File.open("data.txt");
+    let content = file.read_all();  // Consumes file
+    // Compile error if file is used again
+}
+
+// ========================================
+// SWIFT'S COPY-ON-WRITE (CoW) in Zeno
+// ========================================
+
+// CoW collection (like Swift Arrays)
+struct CoWVec<T> {
+    data: Arc<Vec<T>>,
+    is_unique: bool
+}
+
+impl<T> CoWVec<T> {
+    fn new() -> CoWVec<T> {
+        CoWVec {
+            data: Arc.new(Vec.new()),
+            is_unique: true
+        }
+    }
+    
+    fn clone(self) -> CoWVec<T> {
+        // Cheap copy - just clone the Arc
+        CoWVec {
+            data: self.data.clone(),
+            is_unique: false
+        }
+    }
+    
+    fn push(mut self, item: T) {
+        // Copy-on-write: copy only when mutating shared data
+        if !self.is_unique || Arc.strong_count(&self.data) > 1 {
+            // Make unique copy
+            self.data = Arc.new(self.data.as_ref().clone());
+            self.is_unique = true;
+        }
+        
+        // Now safe to mutate
+        Arc.get_mut(&mut self.data).unwrap().push(item);
+    }
+    
+    fn get(self, index: usize) -> Option<&T> {
+        self.data.get(index)
+    }
+}
+
+fn copy_on_write_example() {
+    let vec1 = CoWVec.new();
+    vec1.push(1);
+    vec1.push(2);
+    vec1.push(3);
+    
+    let vec2 = vec1.clone();  // Cheap - no copying yet
+    
+    // Both share the same backing storage
+    println($"vec1[0]: {vec1.get(0).unwrap()}");  // Reads shared data
+    println($"vec2[0]: {vec2.get(0).unwrap()}");  // Reads shared data
+    
+    vec2.push(4);  // Now vec2 makes its own copy (expensive)
+    
+    // Now they have separate backing storage
+    println($"vec1 len: {vec1.data.len()}");  // 3
+    println($"vec2 len: {vec2.data.len()}");  // 4
+}
+
+// ========================================
+// WEAK REFERENCES (Like Swift)
+// ========================================
+
+struct Parent {
+    name: string,
+    children: Vec<Arc<Child>>
+}
+
+struct Child {
+    name: string,
+    parent: Option<Weak<Parent>>  // Weak ref breaks cycles
+}
+
+fn weak_reference_example() {
+    let parent = Arc.new(Parent {
+        name: "Parent",
+        children: vec![]
+    });
+    
+    let child1 = Arc.new(Child {
+        name: "Child1", 
+        parent: Some(Arc.downgrade(&parent))  // Weak reference
+    });
+    
+    let child2 = Arc.new(Child {
+        name: "Child2",
+        parent: Some(Arc.downgrade(&parent))
+    });
+    
+    // Add children to parent (creates strong references)
+    parent.children.push(child1.clone());
+    parent.children.push(child2.clone());
+    
+    // No reference cycle because child -> parent is weak
+    
+    // Can upgrade weak reference to strong when needed
+    if let Some(strong_parent) = child1.parent.as_ref().unwrap().upgrade() {
+        println($"Child's parent: {strong_parent.name}");
+    } else {
+        println("Parent has been deallocated");
+    }
+}
+
+// ========================================
+// PERFORMANCE OPTIMIZATIONS
+// ========================================
+
+// Swift-style optimization: eliminate retain/release in call chains
+fn optimized_call_chain() {
+    let processor = DataProcessor.new("optimizer");
+    
+    // Compiler can optimize away intermediate retain/release
+    let result = processor
+        .add_data(1)
+        .add_data(2) 
+        .add_data(3)
+        .compute();  // No ARC overhead in the chain
+    
+    return result;
+}
+
+// Small object optimization (like Swift's tagged pointers)
+enum SmallValue {
+    Int(i32),      // Fits in pointer, no allocation
+    String(String) // Heap allocated for large strings
+}
+
+fn small_object_optimization() {
+    let small_int = SmallValue.Int(42);        // No heap allocation
+    let large_string = SmallValue.String("This is a long string that requires heap allocation");
+    
+    match small_int {
+        SmallValue.Int(n) => println($"Small int: {n}"),
+        SmallValue.String(s) => println($"String: {s}")
+    }
+}
+
+// ========================================
+// MEMORY DIAGNOSTICS (Better than Swift)
+// ========================================
+
+fn memory_diagnostics() {
+    println("=== Memory Diagnostics ===");
+    
+    let initial_memory = memory_usage();
+    
+    {
+        // Create various allocation types
+        let arc_data = Arc.new(vec![0; 1000]);           // ARC allocation
+        let owned_data = Own.new(vec![0; 1000]);         // Owned allocation
+        
+        scoped {
+            let scoped_data = vec![0; 1000];             // Scope allocation
+            let scoped_memory = memory_usage();
+            
+            println($"Memory with scoped data: {scoped_memory - initial_memory} bytes");
+            println($"Arc ref count: {Arc.strong_count(&arc_data)}");
+        }
+        
+        let after_scope = memory_usage();
+        println($"Memory after scope: {after_scope - initial_memory} bytes");
+        
+        // Clone Arc to test ref counting
+        let arc_clone = arc_data.clone();
+        println($"Arc ref count after clone: {Arc.strong_count(&arc_data)}");
+        
+        drop(arc_clone);
+        println($"Arc ref count after drop: {Arc.strong_count(&arc_data)}");
+    }
+    
+    let final_memory = memory_usage();
+    println($"Final memory usage: {final_memory - initial_memory} bytes");
+    
+    // Memory profiling (not available in Swift)
+    if cfg!(debug_assertions) {
+        print_memory_profile();
+        print_arc_statistics();
+        print_allocation_histogram();
+    }
+}
+
+// ========================================
+// GRADUAL MIGRATION FROM C
+// ========================================
+
+// Legacy C-style code
+@unsafe
+fn legacy_c_style() {
+    let ptr = malloc(1024);
+    defer free(ptr);
+    
+    // Use raw pointer...
+    memset(ptr, 0, 1024);
+}
+
+// Wrapped in safe interface
+fn safe_wrapper() -> Own<Data> {
+    unsafe {
+        let raw_ptr = c_library_allocate();
+        Own.from_raw(raw_ptr)  // Takes ownership of C pointer
+    }
+}
+
+// Full Zeno safety
+fn modern_zeno() {
+    let data = Arc.new(Data.new());  // Fully safe, automatic cleanup
+    process_data(data);
+}
+
+fn main() -> int {
+    println("=== Swift vs Zeno Memory Management ===");
+    
+    println("\n1. Swift-style ARC:");
+    swift_style_example();
+    
+    println("\n2. Zeno enhancements:");
+    zeno_enhancements();
+    
+    println("\n3. Copy-on-Write:");
+    copy_on_write_example();
+    
+    println("\n4. Weak references:");
+    weak_reference_example();
+    
+    println("\n5. Optimized calls:");
+    let result = optimized_call_chain();
+    println($"Chain result: {result}");
+    
+    println("\n6. Small object optimization:");
+    small_object_optimization();
+    
+    println("\n7. Memory diagnostics:");
+    memory_diagnostics();
+    
+    println("\n8. Migration strategies:");
+    legacy_c_style();
+    let safe_data = safe_wrapper();
+    modern_zeno();
+    
+    return 0;
+}

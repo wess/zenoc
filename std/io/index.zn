@@ -1,0 +1,13 @@
+// Zeno Standard Library - I/O Module Index
+// Re-exports all I/O functionality
+
+pub import { 
+    print, 
+    println, 
+    printf,
+    read_line,
+    eprint, 
+    eprintln,
+    File,
+    Result
+} from "./io";

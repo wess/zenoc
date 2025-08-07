@@ -1,0 +1,207 @@
+# Zeno Language Reference for LLMs
+
+## Variable Declarations
+- `const name = "value";` - Immutable variable (runtime or compile-time)
+- `let counter = 0;` - Mutable variable
+- `const age: int = 25;` - Type annotation (optional with inference)
+
+## Constants
+- `const MAX_USERS: int = 1000;` - Compile-time or runtime constant
+- Use `const` for both immutable variables and true constants
+
+## Basic Types
+- `int` - Default integer type
+- `i8`, `i16`, `i32`, `i64` - Signed integers
+- `u8`, `u16`, `u32`, `u64` - Unsigned integers
+- `f32`, `f64` - Floating point
+- `bool` - Boolean
+- `char` - Character
+- `string` - String type
+- `atom` - Atom type (`:ok`, `:error`, `:nil`)
+
+## Functions
+```zeno
+fn add(x: int, y: int) -> int {
+    x + y  // Expression return (no semicolon)
+}
+
+fn greet(name: string) -> string {
+    return $"Hello, {name}!";  // Explicit return
+}
+```
+
+## String Interpolation
+- `$"Hello, {name}!"` - String interpolation syntax
+- `"Hello, World!"` - Regular string literal
+
+## Imports (TypeScript-style)
+- `import { println } from "std/io";` - Named imports
+- `import * as Math from "./math";` - Namespace import
+- `import calculate from "./math";` - Default import
+- `import { add, multiply } from "./math";` - Multiple named imports
+
+## Control Flow
+```zeno
+// If expressions
+const result = if condition {
+    "true_value"
+} else {
+    "false_value"
+};
+
+// Atom-based status checking
+const status = if age < 13 { :child } else { :adult };
+if status == :child {
+    println("Young user");
+}
+
+// Loops
+for i in 0..5 { }          // Range loop
+for item in array { }      // Iterator loop
+while condition { }        // While loop
+```
+
+## Data Structures
+```zeno
+// Structs
+struct Person {
+    name: string,
+    age: int
+}
+
+// Enums
+enum Color {
+    Red,
+    Green,
+    RGB(int, int, int)
+}
+
+// Arrays and collections
+const numbers = [1, 2, 3, 4, 5];  // Array
+let arr = Array::new();            // Dynamic array
+let map = Map::new();              // HashMap
+```
+
+## Error Handling
+```zeno
+// Option type
+fn find_user(id: int) -> Option<User> { }
+
+// Result type with atoms
+fn divide(a: f64, b: f64) -> Result<f64, atom> { 
+    if b == 0.0 {
+        Err(:error)
+    } else {
+        Ok(a / b)
+    }
+}
+
+// Simple atom-based status
+let status = validate_input();
+if status == :ok {
+    println("Input valid");
+} else {
+    println("Input invalid");
+}
+```
+
+## Modules
+```zeno
+// Module declaration
+mod math {
+    pub fn add(a: int, b: int) -> int { a + b }
+}
+
+// Re-exports
+pub use other_module::*;
+pub use std::collections::{Array, Map};
+```
+
+## Output
+- `println("Hello, World!");` - Print with newline (NO exclamation mark)
+- `print("Hello");` - Print without newline
+- `println("Value: {}", variable);` - Formatted output
+
+## Key Differences from Rust
+1. NO `println!` - Use `println` without exclamation mark
+2. `const`/`let` instead of `let`/`let mut` for mutability
+3. TypeScript-style imports instead of `use` statements
+4. `const` serves dual purpose (immutable vars + compile-time constants)
+5. `string` type instead of `String`/`&str` complexity
+6. `int` as default integer type
+7. NO `match` expressions - use if/else and atoms for simple cases
+8. `atom` type (`:ok`, `:error`) instead of complex enums for status
+
+## Standard Library Modules
+- `"std/io"` - Input/output operations
+- `"std/collections"` - Array, Map, Set, etc.
+- `"std/fs"` - File system operations
+- `"std/net"` - Networking (TCP, HTTP)
+- `"std/time"` - Time and date utilities
+- `"std/thread"` - Threading support
+- `"std/async"` - Async runtime
+
+## Async/Concurrency
+```zeno
+async fn fetch_data() -> string { }  // Async function
+spawn(|| { });                      // Spawn thread
+sleep(1000).await;                  // Await async operation
+```
+
+## Memory Management
+- Automatic memory management
+- References with `&` for borrowing
+- Move semantics for ownership transfer
+- No manual memory allocation/deallocation
+
+## Project Structure
+- `manifest.yml` - Package configuration
+- `src/main.zn` - Main entry point
+- `examples/` - Example code
+- `zeno compile` - Compile command
+- `zeno run` - Run command
+
+## Atom Examples
+```zeno
+// Common atoms
+let status = :ok;
+let error_type = :error;
+let empty_state = :nil;
+
+// Function returns
+fn validate_email(email: string) -> atom {
+    if email.contains("@") {
+        :ok
+    } else {
+        :error
+    }
+}
+
+// Status checking
+if validate_email(user_email) == :ok {
+    println("Valid email");
+}
+```
+
+## Important Notes for LLMs
+1. Zeno syntax looks similar to Rust but has key differences
+2. Always use `const` for immutable, `let` for mutable
+3. No exclamation marks in standard functions like `println`
+4. Import syntax is TypeScript-style, not Rust-style
+5. String interpolation uses `$"text {variable}"` syntax
+6. Default integer type is `int`, not `i32`
+7. Use atoms (`:ok`, `:error`, `:nil`) for simple status/constants
+8. NO match expressions - use if/else with atoms
+9. When writing examples, they should be runnable with `zeno compile && ./example`
+
+## Example Program Structure
+```zeno
+import { println } from "std/io";
+
+fn main() {
+    const message = "Hello, Zeno!";
+    println("{}", message);
+}
+```
+
+This reference should help LLMs write proper Zeno code without accidentally using Rust syntax.

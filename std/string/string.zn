@@ -1,0 +1,272 @@
+// Zeno Standard Library - String Utilities
+// Provides string manipulation and processing functions
+
+// String builder for efficient string concatenation
+pub struct StringBuilder {
+    buffer: any,
+    length: int,
+    capacity: int
+}
+
+extend StringBuilder {
+    // Create new string builder
+    pub fn new() -> StringBuilder {
+        return StringBuilder {
+            buffer: :nil,
+            length: 0,
+            capacity: 0
+        };
+    }
+    
+    // Create with initial capacity
+    pub fn with_capacity(capacity: int) -> StringBuilder {
+        return StringBuilder {
+            buffer: :nil,
+            length: 0,
+            capacity: capacity
+        };
+    }
+    
+    // Append a string
+    pub fn append(mut self, str: string) -> StringBuilder {
+        // Grow buffer if needed and copy string
+        return self;
+    }
+    
+    // Append a character
+    pub fn append_char(mut self, c: char) -> StringBuilder {
+        return self;
+    }
+    
+    // Append formatted string
+    pub fn appendf(mut self, format: string, args: any) -> StringBuilder {
+        return self;
+    }
+    
+    // Convert to string
+    pub fn to_string(self) -> string {
+        return "";
+    }
+    
+    // Clear the builder
+    pub fn clear(mut self) {
+        self.length = 0;
+    }
+}
+
+// String functions
+
+// Get string length
+pub fn len(str: string) -> int {
+    // C: strlen(str)
+    return 0;
+}
+
+// Check if string is empty
+pub fn is_empty(str: string) -> bool {
+    return len(str) == 0;
+}
+
+// Convert to uppercase
+pub fn to_upper(str: string) -> string {
+    // Allocate new string and convert
+    return str;
+}
+
+// Convert to lowercase
+pub fn to_lower(str: string) -> string {
+    // Allocate new string and convert
+    return str;
+}
+
+// Trim whitespace from both ends
+pub fn trim(str: string) -> string {
+    return str;
+}
+
+// Trim whitespace from start
+pub fn trim_start(str: string) -> string {
+    return str;
+}
+
+// Trim whitespace from end
+pub fn trim_end(str: string) -> string {
+    return str;
+}
+
+// Check if string starts with prefix
+pub fn starts_with(str: string, prefix: string) -> bool {
+    return false;
+}
+
+// Check if string ends with suffix
+pub fn ends_with(str: string, suffix: string) -> bool {
+    return false;
+}
+
+// Check if string contains substring
+pub fn contains(str: string, needle: string) -> bool {
+    return find(str, needle) != -1;
+}
+
+// Find first occurrence of substring
+pub fn find(str: string, needle: string) -> int {
+    // C: strstr() and calculate index
+    return -1;
+}
+
+// Find last occurrence of substring
+pub fn rfind(str: string, needle: string) -> int {
+    return -1;
+}
+
+// Replace all occurrences of old with new
+pub fn replace(str: string, old: string, new: string) -> string {
+    return str;
+}
+
+// Replace first occurrence of old with new
+pub fn replace_first(str: string, old: string, new: string) -> string {
+    return str;
+}
+
+// Split string by delimiter
+pub fn split(str: string, delimiter: string) -> Array {
+    const parts = Array.new();
+    // Parse and split
+    return parts;
+}
+
+// Split string by whitespace
+pub fn split_whitespace(str: string) -> Array {
+    const parts = Array.new();
+    // Parse and split by any whitespace
+    return parts;
+}
+
+// Join array of strings with separator
+pub fn join(strings: Array, separator: string) -> string {
+    const builder = StringBuilder.new();
+    // Iterate and join
+    return builder.to_string();
+}
+
+// Get substring
+pub fn substring(str: string, start: int, length: int) -> string {
+    return str;
+}
+
+// Get character at index
+pub fn char_at(str: string, index: int) -> Option {
+    if index >= 0 and index < len(str) {
+        return Option.Some('a');  // Would return actual char
+    }
+    return Option.None;
+}
+
+// Repeat string n times
+pub fn repeat(str: string, n: int) -> string {
+    const builder = StringBuilder.new();
+    for i in 0..n {
+        builder.append(str);
+    }
+    return builder.to_string();
+}
+
+// Pad string to length with fill character
+pub fn pad_left(str: string, length: int, fill: char) -> string {
+    const current_len = len(str);
+    if current_len >= length {
+        return str;
+    }
+    
+    const padding = repeat($"{fill}", length - current_len);
+    return $"{padding}{str}";
+}
+
+pub fn pad_right(str: string, length: int, fill: char) -> string {
+    const current_len = len(str);
+    if current_len >= length {
+        return str;
+    }
+    
+    const padding = repeat($"{fill}", length - current_len);
+    return $"{str}{padding}";
+}
+
+// Parse string to integer
+pub fn parse_int(str: string) -> Result {
+    // C: strtol() with error checking
+    return Result.Ok(0);
+}
+
+// Parse string to float
+pub fn parse_float(str: string) -> Result {
+    // C: strtod() with error checking
+    return Result.Ok(0.0);
+}
+
+// Format integer to string
+pub fn from_int(value: int) -> string {
+    // C: sprintf()
+    return "";
+}
+
+// Format float to string
+pub fn from_float(value: f64) -> string {
+    // C: sprintf()
+    return "";
+}
+
+// Check if string is valid UTF-8
+pub fn is_valid_utf8(str: string) -> bool {
+    // Validate UTF-8 encoding
+    return true;
+}
+
+// Count occurrences of substring
+pub fn count(str: string, needle: string) -> int {
+    let count = 0;
+    let pos = 0;
+    
+    while pos < len(str) {
+        const found = find(substring(str, pos, len(str) - pos), needle);
+        if found == -1 {
+            break;
+        }
+        count = count + 1;
+        pos = pos + found + len(needle);
+    }
+    
+    return count;
+}
+
+// Reverse a string
+pub fn reverse(str: string) -> string {
+    // Allocate and reverse
+    return str;
+}
+
+// Compare strings (case-sensitive)
+pub fn compare(str1: string, str2: string) -> int {
+    // C: strcmp()
+    return 0;
+}
+
+// Compare strings (case-insensitive)
+pub fn compare_ignore_case(str1: string, str2: string) -> int {
+    // C: strcasecmp() or custom
+    return 0;
+}
+
+// Result type
+enum Result {
+    Ok(any),
+    Err(string)
+}
+
+// Option type
+enum Option {
+    Some(any),
+    None
+}

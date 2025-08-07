@@ -1,0 +1,36 @@
+// Test re-export functionality
+
+// Private import - only available in this file
+import { internal_function } from "internal_module";
+
+// Public re-export - available to files that import this module
+pub import { println, print } from "std/io";
+pub import { Array, HashMap } from "std/collections";
+
+// Mix of private and public
+pub import { 
+    process_data,
+    transform_data 
+} from "data_processor";
+
+import { 
+    private_helper,
+    secret_function 
+} from "private_utils";
+
+// Public function using both private and re-exported items
+pub fn main() -> int {
+    // Use re-exported functions
+    println("Testing re-exports");
+    
+    let data = Array.new();
+    data.push(42);
+    
+    let map = HashMap.new();
+    map.insert("key", "value");
+    
+    // Use private imports (not re-exported)
+    private_helper();
+    
+    return 0;
+}

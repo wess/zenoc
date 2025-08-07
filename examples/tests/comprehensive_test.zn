@@ -1,0 +1,187 @@
+// Comprehensive Zeno Test
+
+// Constants and variables
+const VERSION = "1.0";
+pub const API_KEY = "public-key";
+let counter = 0;
+let total: f64 = 0.0;
+
+// Public trait
+pub trait Drawable {
+    fn draw(self);
+    fn area(self) -> f64;
+}
+
+// Public struct with trait conformance
+pub struct Rectangle : Drawable {
+    width: f64,
+    height: f64,
+    pub name: string
+}
+
+// Private enum
+enum Color {
+    Red,
+    Green,
+    Blue
+}
+
+// Public enum
+pub enum Status {
+    Active,
+    Inactive,
+    Pending
+}
+
+// Result-style enum for error handling
+pub enum Result {
+    Ok(string),
+    Err(string)
+}
+
+// Option-style enum for nullable values
+pub enum Option {
+    Some(string),
+    None
+}
+
+// Extension methods
+extend Rectangle {
+    pub fn new(w: f64, h: f64) -> Rectangle {
+        
+    }
+    
+    fn area(self) -> f64 {
+        
+    }
+    
+    fn draw(self) {
+        
+    }
+}
+
+// Regular functions
+fn calculate(x: int, y: int) -> int {
+    x + y
+}
+
+pub fn public_helper() -> string {
+    return "helper";
+}
+
+fn main() {
+    // Test atoms
+    const status = :ok;
+    const error_state = :error;
+    const pending_state = :pending;
+    
+    // Test string interpolation
+    const name = "Zeno";
+    const greeting = $"Hello, {name}!";
+    println(greeting);
+    
+    // Test match with atoms
+    match status {
+        :ok => println("Everything is working!"),
+        :error => println("Something went wrong"),
+        :pending => println("Still processing"),
+        _ => println("Unknown status")
+    }
+    
+    // Test match with numbers
+    const number = 42;
+    match number {
+        0 => println("Zero"),
+        42 => println("The answer to everything"),
+        100 => println("Century"),
+        _ => println("Some other number")
+    }
+    
+    // Test match with strings
+    const message = "hello";
+    match message {
+        "hello" => println("Greeting received"),
+        "goodbye" => println("Farewell message"),
+        "error" => println("Error occurred"),
+        _ => println("Unknown message")
+    }
+    
+    // Test match with characters
+    const grade = 'A';
+    match grade {
+        'A' => println("Excellent!"),
+        'B' => println("Good work"),
+        'C' => println("Average"),
+        _ => println("Needs improvement")
+    }
+    
+    // Test match with booleans
+    const is_valid = true;
+    match is_valid {
+        true => println("Input is valid"),
+        false => println("Input is invalid")
+    }
+    
+    // Test Result-style function with atoms
+    fn divide(a: f64, b: f64) -> atom {
+        if b == 0.0 {
+            return :error;
+        } else {
+            return :ok;
+        }
+    }
+    
+    const division_result = divide(10.0, 2.0);
+    match division_result {
+        :ok => println("Division successful"),
+        :error => println("Cannot divide by zero")
+    }
+    
+    // Test match with enum variants
+    const current_status = Status.Active;
+    match current_status {
+        Status.Active => println("System is active"),
+        Status.Inactive => println("System is inactive"),
+        Status.Pending => println("System is pending"),
+        _ => println("Unknown status")
+    }
+    
+    // Test match with Result enum (when implemented)
+    // const file_result = read_file("config.txt");
+    // match file_result {
+    //     Result.Ok(content) => println($"File content: {content}"),
+    //     Result.Err(error) => println($"Error reading file: {error}")
+    // }
+    
+    // Test match with Option enum (when implemented)
+    // const maybe_value = find_user("alice");
+    // match maybe_value {
+    //     Option.Some(user) => println($"Found user: {user}"),
+    //     Option.None => println("User not found")
+    // }
+    
+    // Test control flow
+    if status == :ok {
+        println("Status check passed");
+    } else {
+        println("Status check failed");
+    }
+    
+    // Test loops
+    for i in 0..5 {
+        println($"Loop iteration {i}");
+    }
+    
+    let mut count = 0;
+    while count < 3 {
+        println($"While loop count: {count}");
+        count = count + 1;
+    }
+    
+    // Test function calls
+    const result = calculate(5, 3);
+    println($"Calculation result: {result}");
+    
+    const helper_msg = public_helper();
+    println($"Helper returned: {helper_msg}");
+}

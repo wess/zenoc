@@ -1,0 +1,12 @@
+// Import Test - File-based Module System
+import { println } from "std/io";
+import * as Math from "std/math";
+import calculate from "./utils";
+
+// Re-export test  
+pub import { Array } from "std/collections";
+
+fn main() {
+    let message = $"Testing imports";
+    println(message);
+}

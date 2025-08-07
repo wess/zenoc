@@ -1,0 +1,68 @@
+// Proposed: Function overloading with guard clauses (Elixir-style)
+// This feature is not yet implemented but shows the design intent
+
+struct User {
+    name: string,
+    age: int
+}
+
+extend User {
+    // Pattern match on different input types
+    fn greet(self, name) -> string when is_string(name) {
+        return $"Hello {name}, I'm {self.name}";
+    }
+    
+    fn greet(self, user) -> string when is_User(user) {
+        return $"Hello {user.name}, I'm {self.name}";
+    }
+    
+    fn greet(self, age) -> string when is_int(age) {
+        return $"Hello {age} year old, I'm {self.name}";
+    }
+    
+    // Default catch-all
+    fn greet(self, other) -> string {
+        return $"Hello there, I'm {self.name}";
+    }
+}
+
+// Also useful for standalone functions
+fn process(data) -> string when is_string(data) {
+    return $"Processing string: {data}";
+}
+
+fn process(data) -> int when is_int(data) {
+    return data * 2;
+}
+
+fn process(data) -> atom when is_atom(data) {
+    match data {
+        :ok => return :success,
+        :error => return :failure,
+        _ => return :unknown
+    }
+}
+
+// With multiple guards
+fn validate(x) -> bool when is_int(x) and x > 0 {
+    return true;
+}
+
+fn validate(x) -> bool when is_string(x) and len(x) > 0 {
+    return true;
+}
+
+fn validate(x) -> bool {
+    return false;
+}
+
+// Could also work with match expressions
+fn handle_result(result) -> string {
+    match result {
+        :ok when is_production() => "Success in production",
+        :ok => "Success in development",
+        :error(msg) when is_string(msg) => $"Error: {msg}",
+        :error => "Unknown error",
+        _ => "Unexpected result"
+    }
+}

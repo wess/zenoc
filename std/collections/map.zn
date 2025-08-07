@@ -1,0 +1,173 @@
+// Zeno Standard Library - HashMap
+// Provides a hash table implementation
+
+pub struct HashMap {
+    buckets: any,     // Array of buckets
+    size: int,        // Number of key-value pairs
+    capacity: int     // Number of buckets
+}
+
+struct MapEntry {
+    key: string,
+    value: any,
+    next: any  // Next entry in chain (for collision resolution)
+}
+
+extend HashMap {
+    // Create a new empty HashMap
+    pub fn new() -> HashMap {
+        return HashMap {
+            buckets: :nil,
+            size: 0,
+            capacity: 16  // Default initial capacity
+        };
+    }
+    
+    // Create HashMap with initial capacity
+    pub fn with_capacity(capacity: int) -> HashMap {
+        return HashMap {
+            buckets: :nil,
+            size: 0,
+            capacity: capacity
+        };
+    }
+    
+    // Insert or update a key-value pair
+    pub fn insert(mut self, key: string, value: any) -> Option {
+        // Hash the key
+        const hash = self.hash(key);
+        const index = hash % self.capacity;
+        
+        // Check if we need to resize
+        if self.size >= self.capacity * 3 / 4 {
+            self.resize();
+        }
+        
+        // Insert or update
+        self.size = self.size + 1;
+        return Option.None;  // Would return old value if exists
+    }
+    
+    // Get value for a key
+    pub fn get(self, key: string) -> Option {
+        const hash = self.hash(key);
+        const index = hash % self.capacity;
+        
+        // Search bucket chain
+        return Option.None;  // Would return value if found
+    }
+    
+    // Remove a key-value pair
+    pub fn remove(mut self, key: string) -> Option {
+        const hash = self.hash(key);
+        const index = hash % self.capacity;
+        
+        // Search and remove
+        self.size = self.size - 1;
+        return Option.None;  // Would return removed value
+    }
+    
+    // Check if key exists
+    pub fn contains_key(self, key: string) -> bool {
+        match self.get(key) {
+            Option.Some(_) => return true,
+            Option.None => return false
+        }
+    }
+    
+    // Get number of entries
+    pub fn len(self) -> int {
+        return self.size;
+    }
+    
+    // Check if map is empty
+    pub fn is_empty(self) -> bool {
+        return self.size == 0;
+    }
+    
+    // Clear all entries
+    pub fn clear(mut self) {
+        self.size = 0;
+        // Clear buckets
+    }
+    
+    // Get all keys
+    pub fn keys(self) -> Array {
+        const keys = Array.new();
+        // Iterate and collect keys
+        return keys;
+    }
+    
+    // Get all values
+    pub fn values(self) -> Array {
+        const values = Array.new();
+        // Iterate and collect values
+        return values;
+    }
+    
+    // Private hash function
+    fn hash(self, key: string) -> int {
+        let hash = 0;
+        // Simple string hash
+        for c in key {
+            hash = hash * 31 + c;
+        }
+        return hash;
+    }
+    
+    // Private resize function
+    fn resize(mut self) {
+        self.capacity = self.capacity * 2;
+        // Rehash all entries
+    }
+}
+
+// Set implementation using HashMap
+pub struct HashSet {
+    map: HashMap
+}
+
+extend HashSet {
+    // Create a new empty HashSet
+    pub fn new() -> HashSet {
+        return HashSet {
+            map: HashMap.new()
+        };
+    }
+    
+    // Add an element
+    pub fn insert(mut self, value: string) -> bool {
+        match self.map.insert(value, :true) {
+            Option.Some(_) => return false,  // Already existed
+            Option.None => return true       // Newly inserted
+        }
+    }
+    
+    // Remove an element
+    pub fn remove(mut self, value: string) -> bool {
+        match self.map.remove(value) {
+            Option.Some(_) => return true,   // Was removed
+            Option.None => return false      // Didn't exist
+        }
+    }
+    
+    // Check if element exists
+    pub fn contains(self, value: string) -> bool {
+        return self.map.contains_key(value);
+    }
+    
+    // Get number of elements
+    pub fn len(self) -> int {
+        return self.map.len();
+    }
+    
+    // Check if set is empty
+    pub fn is_empty(self) -> bool {
+        return self.map.is_empty();
+    }
+    
+    // Clear all elements
+    pub fn clear(mut self) {
+        self.map.clear();
+    }
+}

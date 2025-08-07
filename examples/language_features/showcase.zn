@@ -1,0 +1,378 @@
+// Zeno Language Showcase - Kitchen Sink Example
+// This file demonstrates all major Zeno language features
+
+// ===== IMPORTS =====
+import { println, print } from "std/io";
+import { Array, Map } from "std/collections";
+import * as Math from "std/math";
+import calculate from "./utils";
+
+// ===== CONSTANTS AND VARIABLES =====
+pub const PI: f64 = 3.14159;
+const MAX_USERS: int = 1000;  // Private - only accessible within this file
+pub const APP_NAME = "Zeno Showcase";
+pub const VERSION: string = "1.0.0";
+
+let counter = 0;              // Private
+let total: f64 = 0.0;         // Private  
+let is_active: bool = true;   // Private
+pub let user_name: string = "Anonymous";  // Public
+
+// ===== BASIC TYPES =====
+const byte_val: u8 = 255;
+const short_val: i16 = -32768;
+const int_val: i32 = 42;
+const long_val: i64 = 9223372036854775807;
+const float_val: f32 = 3.14;
+const double_val: f64 = 2.718281828;
+const char_val: char = 'Z';
+const bool_val: bool = true;
+
+// ===== STRING INTERPOLATION =====
+const greeting = $"Hello, {user_name}! Welcome to {APP_NAME} v{VERSION}";
+const calculation = $"PI * 2 = {PI * 2}";
+const multiline = $"
+Multiline string with interpolation:
+Counter: {counter}
+Active: {is_active}
+";
+
+// ===== FUNCTIONS =====
+pub fn add(x: int, y: int) -> int {
+    x + y  // Expression return (no semicolon)
+}
+
+pub fn multiply(a: f64, b: f64) -> f64 {
+    return a * b;  // Explicit return
+}
+
+fn greet(name: string) -> string {  // Private function
+    return $"Hello, {name}!";
+}
+
+pub fn calculate_area(radius: f64) -> f64 {
+    PI * radius * radius
+}
+
+// Function with multiple parameters and complex logic
+fn process_data(input: string, multiplier: int, validate: bool) -> string {
+    if validate {
+        if input.length() > 0 {
+            return $"Processed: {input} x {multiplier}";
+        } else {
+            return "Error: Empty input";
+        }
+    } else {
+        return $"Unvalidated: {input}";
+    }
+}
+
+// ===== CONTROL FLOW =====
+fn control_flow_examples() {
+    // If expressions
+    const result = if counter > 10 {
+        "high"
+    } else if counter > 5 {
+        "medium"
+    } else {
+        "low"
+    };
+    
+    // Atom-based status checking
+    const status = if counter == 0 {
+        :zero
+    } else if counter <= 10 {
+        :single_digit
+    } else if counter <= 100 {
+        :double_digit
+    } else {
+        :large_number
+    };
+    
+    // Simple conditional with atoms
+    const message = if user_name == "admin" {
+        :administrator
+    } else if user_name == "guest" {
+        :limited_access
+    } else {
+        :regular_user
+    };
+}
+
+// ===== LOOPS =====
+fn loop_examples() {
+    // Range loops
+    for i in 0..5 {
+        println($"Count: {i}");
+    }
+    
+    // Inclusive range
+    for i in 0..=5 {
+        println($"Inclusive count: {i}");
+    }
+    
+    // Iterator loops
+    const numbers = [1, 2, 3, 4, 5];
+    for num in numbers {
+        println($"Number: {num}");
+    }
+    
+    // While loops
+    let mut i = 0;
+    while i < 10 {
+        println($"While loop: {i}");
+        i = i + 1;
+    }
+    
+    // Loop with break and continue
+    for i in 0..20 {
+        if i % 2 == 0 {
+            continue;
+        }
+        if i > 15 {
+            break;
+        }
+        println($"Odd number: {i}");
+    }
+}
+
+// ===== DATA STRUCTURES =====
+
+// Structs
+pub struct Person {  // Public struct
+    name: string,     // Private fields by default
+    age: int,
+    pub email: string,    // Public field
+    is_active: bool
+}
+
+struct Point {        // Private struct - only usable within this file
+    x: f64,
+    y: f64
+}
+
+// Struct with methods
+pub struct Rectangle : Drawable {  // Public struct with public protocol conformance
+    width: f64,       // Private fields
+    height: f64
+}
+
+extend Rectangle {
+    pub fn new(w: f64, h: f64) -> Rectangle {  // Public constructor
+        Rectangle { width: w, height: h }
+    }
+    
+    pub fn area(self) -> f64 {  // Public method
+        self.width * self.height
+    }
+    
+    fn perimeter(self) -> f64 {  // Private method
+        2.0 * (self.width + self.height)
+    }
+}
+
+// Enums
+pub enum Color {  // Public enum
+    Red,
+    Green,
+    Blue,
+    RGB(int, int, int),
+    RGBA(int, int, int, f64)
+}
+
+enum Status {     // Private enum - internal use only
+    Pending,
+    InProgress(string),
+    Completed { result: string, timestamp: i64 },
+    Failed(string)
+}
+
+// ===== COLLECTIONS =====
+fn collection_examples() {
+    // Arrays
+    const numbers = [1, 2, 3, 4, 5];
+    const names = ["Alice", "Bob", "Charlie"];
+    const mixed: [int; 3] = [10, 20, 30];
+    
+    // Dynamic arrays
+    let mut arr = Array::new();
+    arr.push(1);
+    arr.push(2);
+    arr.push(3);
+    
+    // HashMap
+    let mut scores = Map::new();
+    scores.insert("Alice", 100);
+    scores.insert("Bob", 85);
+    scores.insert("Charlie", 92);
+    
+    // Iteration
+    for (name, score) in scores {
+        println($"{name}: {score}");
+    }
+}
+
+// ===== ERROR HANDLING =====
+
+// Option type
+fn find_user(id: int) -> Option<Person> {
+    if id == 1 {
+        Some(Person {
+            name: "John Doe",
+            age: 30,
+            email: "john@example.com",
+            is_active: true
+        })
+    } else {
+        None
+    }
+}
+
+// Result type
+fn divide(a: f64, b: f64) -> Result<f64, string> {
+    if b == 0.0 {
+        Err("Division by zero")
+    } else {
+        Ok(a / b)
+    }
+}
+
+// Error handling with atoms
+fn error_handling_example() {
+    // Simple status checking with atoms
+    const user_status = find_user_status(1);
+    if user_status == :found {
+        println("User found");
+    } else {
+        println("User not found");
+    }
+    
+    // Result checking with atoms
+    const div_result = divide_safe(10.0, 2.0);
+    if div_result == :ok {
+        println("Division successful");
+    } else {
+        println("Division failed");
+    }
+    
+    // Simple atom-based validation
+    const validation = validate_input("test");
+    if validation == :ok {
+        println("Input is valid");
+    }
+}
+
+// ===== GENERICS =====
+fn generic_function<T>(value: T) -> T {
+    value
+}
+
+struct Container<T> {
+    data: T
+}
+
+extend<T> Container<T> {
+    fn new(data: T) -> Container<T> {
+        Container { data }
+    }
+    
+    fn get(self) -> T {
+        self.data
+    }
+}
+
+// ===== ASYNC/CONCURRENCY =====
+async fn fetch_data(url: string) -> Result<string, string> {
+    // Simulate async operation
+    sleep(1000).await;
+    Ok($"Data from {url}")
+}
+
+async fn concurrent_example() {
+    // Spawn concurrent tasks
+    const task1 = spawn(|| {
+        println("Task 1 running");
+        42
+    });
+    
+    const task2 = spawn(|| {
+        println("Task 2 running");
+        "Hello"
+    });
+    
+    // Await results
+    const result1 = task1.await;
+    const result2 = task2.await;
+    
+    println($"Results: {result1}, {result2}");
+}
+
+// ===== TRAITS (INTERFACES) =====
+pub trait Drawable {  // Public trait - can be implemented by other modules
+    fn draw(self);
+    fn area(self) -> f64;
+}
+
+extend Rectangle {
+    fn draw(self) {
+        println($"Drawing rectangle {self.width}x{self.height}");
+    }
+}
+
+// ===== MODULES =====
+mod geometry {
+    pub struct Circle {
+        radius: f64
+    }
+    
+    extend Circle {
+        pub fn new(r: f64) -> Circle {
+            Circle { radius: r }
+        }
+        
+        pub fn area(self) -> f64 {
+            3.14159 * self.radius * self.radius
+        }
+    }
+}
+
+// ===== MAIN FUNCTION =====
+fn main() {
+    // Print welcome message
+    println(greeting);
+    println(calculation);
+    
+    // Test basic functions
+    const sum = add(5, 3);
+    const product = multiply(2.5, 4.0);
+    println($"Sum: {sum}, Product: {product}");
+    
+    // Test data structures
+    const person = Person {
+        name: "Alice",
+        age: 28,
+        email: "alice@example.com",
+        is_active: true
+    };
+    
+    const rect = Rectangle::new(10.0, 5.0);
+    println($"Rectangle area: {rect.area()}");
+    
+    // Test enums
+    const color = Color::RGB(255, 128, 0);
+    const status = Status::InProgress("Processing data");
+    
+    // Test collections
+    collection_examples();
+    
+    // Test control flow
+    control_flow_examples();
+    
+    // Test error handling
+    error_handling_example();
+    
+    // Test async (would need await)
+    // concurrent_example().await;
+    
+    println("Zeno showcase completed!");
+}

@@ -1,0 +1,303 @@
+// Hybrid Memory Management Demo
+// Shows automatic selection of ARC, ownership, and scope-based allocation
+
+import { Arc, Own, spawn, join } from "std/mem";
+import { println } from "std/io";
+
+// Example 1: Scope-based allocation (automatic)
+fn local_processing() -> int {
+    // Compiler detects: data doesn't escape → scope allocation
+    let data = vec![1, 2, 3, 4, 5];
+    let transformed = data.map(|x| x * 2);
+    let sum = transformed.iter().sum();
+    
+    // Only the int value escapes, vectors are scope-allocated
+    return sum;
+}
+
+// Example 2: Ownership transfer (automatic)
+fn ownership_chain() -> ProcessedData {
+    // Single ownership path detected → move semantics
+    let raw = load_raw_data();           // Owned
+    let cleaned = clean_data(move raw);  // Ownership transferred
+    let processed = process_data(move cleaned); // Ownership transferred
+    
+    return processed;  // Final transfer to caller
+}
+
+// Example 3: Shared data (automatic ARC conversion)
+fn parallel_processing() -> Arc<Results> {
+    let expensive_data = compute_expensive_data();
+    
+    // Compiler detects: used in multiple threads → auto-convert to Arc
+    let task1 = spawn(|| {
+        process_chunk(expensive_data, 0, 100)
+    });
+    
+    let task2 = spawn(|| {
+        process_chunk(expensive_data, 100, 200)
+    });
+    
+    let task3 = spawn(|| {
+        process_chunk(expensive_data, 200, 300)
+    });
+    
+    let results = vec![
+        task1.join(),
+        task2.join(),
+        task3.join()
+    ];
+    
+    return Arc.new(combine_results(results));
+}
+
+// Example 4: Explicit scope control
+fn explicit_scoping() {
+    println("Processing large dataset...");
+    
+    scoped {
+        // Large temporary allocations in scope
+        let temp_buffer = vec![0; 1_000_000];
+        let work_area = HashMap.with_capacity(50_000);
+        
+        // Do intensive processing
+        for i in 0..100_000 {
+            let item = expensive_computation(i);
+            temp_buffer[i % 1_000_000] = item;
+            work_area.insert(i, item);
+        }
+        
+        let summary = summarize(temp_buffer, work_area);
+        println($"Summary: {summary}");
+        
+        // All temporary memory freed here at once
+    }
+    
+    println("Memory cleaned up efficiently");
+}
+
+// Example 5: Mixed strategies in one function
+fn mixed_strategies() -> (Own<Database>, Arc<Config>) {
+    // Scope allocation for temporary work
+    scoped {
+        let temp_config = load_config_file();
+        let temp_schema = parse_schema();
+        
+        // Create owned resource (unique ownership)
+        let database = Own.new(Database.connect(temp_config));
+        
+        // Create shared config (will be used by multiple components)
+        let shared_config = Arc.new(Config.from_temp(temp_config, temp_schema));
+        
+        // Spawn background task that shares config
+        spawn(|| {
+            monitor_config_changes(shared_config.clone());
+        });
+        
+        return (database, shared_config);
+        // temp_config and temp_schema freed here
+    }
+}
+
+// Example 6: Cycle detection with ARC
+fn cycle_handling() {
+    struct Node {
+        id: int,
+        children: Vec<Arc<Node>>,
+        parent: Option<Weak<Node>>  // Weak ref to break cycles
+    }
+    
+    let root = Arc.new(Node {
+        id: 0,
+        children: vec![],
+        parent: None
+    });
+    
+    let child1 = Arc.new(Node {
+        id: 1,
+        children: vec![],
+        parent: Some(Arc.downgrade(&root))  // Weak reference
+    });
+    
+    let child2 = Arc.new(Node {
+        id: 2, 
+        children: vec![],
+        parent: Some(Arc.downgrade(&root))
+    });
+    
+    // Add children to root
+    root.children.push(child1.clone());
+    root.children.push(child2.clone());
+    
+    // No memory leak - weak references break cycles
+    traverse_tree(root);
+}
+
+// Example 7: Performance-critical code with manual control
+fn performance_critical() {
+    // Use arena for batch allocation
+    arena(1024 * 1024) {  // 1MB arena
+        let mut results = Vec.with_capacity(10_000);
+        
+        for i in 0..10_000 {
+            // Very fast allocation from arena
+            let item = arena_alloc(ComplexItem.new(i));
+            results.push(process_item(item));
+        }
+        
+        let summary = combine_results(results);
+        store_summary(summary);
+        
+        // Entire arena freed at once - very fast
+    }
+}
+
+// Example 8: Resource management with defer
+fn resource_management() -> Result<Data> {
+    let file = File.open("large_dataset.bin")?;
+    defer file.close();  // Ensures cleanup even on early return
+    
+    let connection = Database.connect("localhost")?;
+    defer connection.close();
+    
+    scoped {
+        let buffer = allocate_large_buffer(1024 * 1024);
+        defer deallocate_buffer(buffer);
+        
+        // Process data
+        let data = file.read_into(buffer)?;
+        let processed = connection.process(data)?;
+        
+        if processed.is_empty() {
+            return Err("No data processed");  // defer still runs
+        }
+        
+        return Ok(processed.clone());  // Clone escapes scope
+        // buffer freed here
+    }
+    // connection and file closed here via defer
+}
+
+// Example 9: Smart cloning based on cost analysis
+fn smart_cloning() {
+    struct LightData {
+        value: int  // Cheap to clone → actual clone
+    }
+    
+    struct HeavyData {
+        buffer: Vec<u8>,  // Expensive → auto-convert to Arc
+        processed: HashMap<String, Vec<f64>>
+    }
+    
+    let light = LightData { value: 42 };
+    let heavy = HeavyData { 
+        buffer: vec![0; 100_000],
+        processed: expensive_computation()
+    };
+    
+    // Compiler analysis:
+    let light_copy1 = light.clone();    // Actual clone (cheap)
+    let light_copy2 = light.clone();    // Actual clone (cheap)
+    
+    let heavy_copy1 = heavy.clone();    // Becomes Arc.clone() (smart)
+    let heavy_copy2 = heavy.clone();    // Arc.clone() reference count
+    let heavy_copy3 = heavy.clone();    // Arc.clone() reference count
+}
+
+// Example 10: Thread-safe reference counting
+fn concurrent_access() {
+    let shared_state = Arc.new(Mutex.new(SharedState.new()));
+    
+    let handles: Vec<_> = (0..8).map(|i| {
+        let state_clone = shared_state.clone();  // Thread-safe ref count
+        
+        spawn(move || {
+            for j in 0..1000 {
+                let mut state = state_clone.lock();
+                state.update(i, j);
+            }
+        })
+    }).collect();
+    
+    // Wait for all threads
+    for handle in handles {
+        handle.join();
+    }
+    
+    println($"Final state: {shared_state.lock().summary()}");
+}
+
+// Example 11: Memory usage monitoring
+fn memory_diagnostics() {
+    let initial_usage = memory_usage();
+    
+    {
+        let _data1 = Arc.new(vec![0; 100_000]);  // ARC allocation
+        let _data2 = Own.new(vec![0; 100_000]);  // Owned allocation
+        
+        scoped {
+            let _data3 = vec![0; 100_000];       // Scope allocation
+            let scoped_usage = memory_usage();
+            
+            println($"Memory in scope: {scoped_usage - initial_usage} bytes");
+        }
+        
+        let after_scope = memory_usage();
+        println($"Memory after scope: {after_scope - initial_usage} bytes");
+    }
+    
+    let final_usage = memory_usage();
+    println($"Memory at end: {final_usage - initial_usage} bytes");
+    
+    // Memory usage statistics
+    println($"ARC objects: {arc_count()}");
+    println($"Owned objects: {owned_count()}");
+    println($"Peak memory: {peak_memory()} bytes");
+}
+
+fn main() -> int {
+    println("=== Hybrid Memory Management Demo ===");
+    
+    // Demonstrate different allocation strategies
+    println("\n1. Local processing (scope-based):");
+    let sum = local_processing();
+    println($"Sum: {sum}");
+    
+    println("\n2. Ownership chain:");
+    let processed = ownership_chain();
+    println($"Processed: {processed.summary()}");
+    
+    println("\n3. Parallel processing (auto-ARC):");
+    let results = parallel_processing();
+    println($"Results: {results.summary()}");
+    
+    println("\n4. Explicit scoping:");
+    explicit_scoping();
+    
+    println("\n5. Mixed strategies:");
+    let (db, config) = mixed_strategies();
+    println($"Database: {db.status()}, Config refs: {Arc.strong_count(&config)}");
+    
+    println("\n6. Cycle handling:");
+    cycle_handling();
+    
+    println("\n7. Performance critical (arena):");
+    performance_critical();
+    
+    println("\n8. Resource management:");
+    match resource_management() {
+        Ok(data) => println($"Data: {data.summary()}"),
+        Err(e) => println($"Error: {e}")
+    }
+    
+    println("\n9. Smart cloning:");
+    smart_cloning();
+    
+    println("\n10. Concurrent access:");
+    concurrent_access();
+    
+    println("\n11. Memory diagnostics:");
+    memory_diagnostics();
+    
+    return 0;
+}

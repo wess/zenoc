@@ -1,0 +1,24 @@
+pub struct Person {
+    name: string,
+    age: int,
+    pub email: string
+}
+
+struct Point {
+    x: f64,
+    y: f64
+}
+
+extend Person {
+    pub fn new(name: string, age: int) -> Person {
+        
+    }
+    
+    fn greet(self) {
+        
+    }
+}
+
+fn main() {
+    
+}
