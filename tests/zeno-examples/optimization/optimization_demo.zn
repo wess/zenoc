@@ -1,0 +1,63 @@
+// Complete optimization demonstration
+
+// === DEAD CODE ELIMINATION DEMO ===
+
+// These functions should be completely eliminated
+fn unused_function_1():int { return 1; }
+fn unused_function_2():int { return 2; }
+fn unused_with_complex_logic():int {
+    let x = 10;
+    let y = x * 2;
+    return x + y;
+}
+
+// === CONSTANT FOLDING DEMO ===
+
+fn math_constants():int {
+    // These should all be folded at compile time
+    let basic_add = 5 + 3;           // → 8
+    let multiply = 4 * 6;            // → 24  
+    let divide = 100 / 4;            // → 25
+    let complex = 2 + 3 * 4 - 1;     // → 13
+    
+    return basic_add + multiply;
+}
+
+// === REACHABILITY ANALYSIS ===
+
+fn level3():int { return 300; }
+fn level2():int { return level3(); }  // Kept because level1 calls it
+fn level1():int { return level2(); }  // Kept because main calls it
+
+// This chain should be eliminated (no path from main)
+fn dead_level3():int { return 999; }
+fn dead_level2():int { return dead_level3(); }
+fn dead_level1():int { return dead_level2(); }
+
+// === PUBLIC API (always kept) ===
+
+pub fn public_calculation():int {
+    return 42 + 8;  // Could fold to 50
+}
+
+pub fn public_complex():int {
+    return private_helper();  // This keeps private_helper alive
+}
+
+fn private_helper():int {
+    return 1000;
+}
+
+fn main():int {
+    // Keep the reachable chain alive
+    let result = level1();
+    
+    // Constant expressions
+    let folded1 = 10 + 15;      // → 25
+    let folded2 = 3 * 7 + 1;    // → 22
+    
+    // Mix of constants and function calls
+    let mixed = math_constants() + folded1;
+    
+    return 0;
+}

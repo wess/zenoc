@@ -1,0 +1,21 @@
+// Simple struct test
+struct Rectangle {
+    width: f64,
+    height: f64
+}
+
+extend Rectangle {
+    fn new(w: f64, h: f64):Rectangle {
+        Rectangle { width: w, height: h }
+    }
+    
+    fn area(self):f64 {
+        self.width * self.height
+    }
+}
+
+fn main():int {
+    const rect = Rectangle::new(10.0, 5.0);
+    const result = rect.area();
+    return 0;
+}

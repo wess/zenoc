@@ -1,0 +1,11 @@
+// Test union types
+union Status {
+    Pending
+    Complete
+    Failed
+}
+
+fn main():int {
+    println("Testing union types...")
+    0
+}

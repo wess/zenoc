@@ -1,0 +1,60 @@
+// Comprehensive test for struct methods and Result/Option types
+import { println } from "std/io";
+
+// Simple struct with methods
+struct Rectangle {
+    width: f64,
+    height: f64
+}
+
+extend Rectangle {
+    fn new(w: f64, h: f64):Rectangle {
+        Rectangle { width: w, height: h }
+    }
+    
+    fn area(self):f64 {
+        self.width * self.height
+    }
+}
+
+// Result and Option types for error handling
+enum Result {
+    Ok,
+    Err
+}
+
+enum Option {
+    Some,
+    None
+}
+
+fn divide(a: f64, b: f64):Result {
+    if b == 0.0 {
+        Result.Err("Division by zero")
+    } else {
+        Result.Ok(a / b)
+    }
+}
+
+fn main():int {
+    // Test struct methods
+    const rect = Rectangle::new(10.0, 5.0);
+    const area = rect.area();
+    
+    // Test match with statements
+    const status = :ok;
+    match status {
+        :ok => println("Success!"),
+        :error => println("Failed"),
+        _ => println("Unknown")
+    }
+    
+    // Test Result type
+    const result = divide(10.0, 2.0);
+    match result {
+        Result.Ok => println("Division succeeded"),
+        Result.Err => println("Division failed")
+    }
+    
+    return 0;
+}

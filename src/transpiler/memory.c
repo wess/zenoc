@@ -52,6 +52,11 @@ static AllocationStrategy choose_strategy(const char *type, ASTNode *node, ASTNo
         return ALLOC_STACK;
     }
     
+    // Check if it looks like a struct type (starts with uppercase)
+    if (type && type[0] >= 'A' && type[0] <= 'Z') {
+        return ALLOC_STACK;  // Struct types are stack allocated by default
+    }
+    
     // Unknown types: Conservative heap allocation
     return ALLOC_HEAP;
 }

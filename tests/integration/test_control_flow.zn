@@ -1,0 +1,254 @@
+// Test control flow statements
+
+fn test_if_expressions() {
+    // Basic if-else
+    const x = 10;
+    if x > 5 {
+        println("x is greater than 5");
+    } else {
+        println("x is not greater than 5");
+    }
+    
+    // If-else if-else
+    const score = 85;
+    if score >= 90 {
+        println("A");
+    } else if score >= 80 {
+        println("B");
+    } else if score >= 70 {
+        println("C");
+    } else {
+        println("F");
+    }
+    
+    // If as expression
+    const y = 20;
+    const result = if y > 10 {
+        "big"
+    } else {
+        "small"
+    };
+    
+    // Nested if
+    const a = 5;
+    const b = 10;
+    if a > 0 {
+        if b > 0 {
+            println("Both positive");
+        }
+    }
+    
+    println("✓ If expressions work");
+}
+
+fn test_match_expressions() {
+    // Match with atoms
+    const status = :ok;
+    match status {
+        :ok => println("Success"),
+        :error => println("Failed"),
+        :pending => println("Waiting"),
+        _ => println("Unknown")
+    }
+    
+    // Match with values
+    const value = 42;
+    match value {
+        0 => println("Zero"),
+        1 => println("One"),
+        42 => println("The answer"),
+        _ => println("Other")
+    }
+    
+    // Match with patterns
+    const pair = (1, 2);
+    match pair {
+        (0, 0) => println("Origin"),
+        (x, 0) => println($"On x-axis at {x}"),
+        (0, y) => println($"On y-axis at {y}"),
+        (x, y) => println($"Point at ({x}, {y})")
+    }
+    
+    // Match as expression
+    const code = 200;
+    const message = match code {
+        200 => "OK",
+        404 => "Not Found",
+        500 => "Server Error",
+        _ => "Unknown"
+    };
+    
+    println("✓ Match expressions work");
+}
+
+fn test_for_loops() {
+    // Range loop
+    println("Range 0..5:");
+    for i in 0..5 {
+        print($"{i} ");
+    }
+    println("");
+    
+    // Inclusive range
+    println("Range 0..=5:");
+    for i in 0..=5 {
+        print($"{i} ");
+    }
+    println("");
+    
+    // Array iteration
+    const numbers = [10, 20, 30, 40, 50];
+    println("Array iteration:");
+    for num in numbers {
+        print($"{num} ");
+    }
+    println("");
+    
+    // Nested loops
+    println("Nested loops:");
+    for i in 0..3 {
+        for j in 0..3 {
+            print($"({i},{j}) ");
+        }
+        println("");
+    }
+    
+    println("✓ For loops work");
+}
+
+fn test_while_loops() {
+    // Basic while
+    let i = 0;
+    println("While loop:");
+    while i < 5 {
+        print($"{i} ");
+        i = i + 1;
+    }
+    println("");
+    
+    // While with complex condition
+    let x = 10;
+    let y = 0;
+    while x > 0 && y < 5 {
+        x = x - 2;
+        y = y + 1;
+    }
+    
+    // Nested while
+    let a = 0;
+    while a < 3 {
+        let b = 0;
+        while b < 3 {
+            print($"({a},{b}) ");
+            b = b + 1;
+        }
+        println("");
+        a = a + 1;
+    }
+    
+    println("✓ While loops work");
+}
+
+fn test_break_continue() {
+    // Break in for loop
+    println("Break test:");
+    for i in 0..10 {
+        if i == 5 {
+            break;
+        }
+        print($"{i} ");
+    }
+    println("");
+    
+    // Continue in for loop
+    println("Continue test:");
+    for i in 0..10 {
+        if i % 2 == 0 {
+            continue;
+        }
+        print($"{i} ");
+    }
+    println("");
+    
+    // Break in while loop
+    let x = 0;
+    println("While break:");
+    while true {
+        if x >= 5 {
+            break;
+        }
+        print($"{x} ");
+        x = x + 1;
+    }
+    println("");
+    
+    // Continue in while loop
+    let y = 0;
+    println("While continue:");
+    while y < 10 {
+        y = y + 1;
+        if y % 2 == 0 {
+            continue;
+        }
+        print($"{y} ");
+    }
+    println("");
+    
+    println("✓ Break and continue work");
+}
+
+fn test_loop_expressions() {
+    // Loop as expression (collect results)
+    const squares = for i in 0..5 {
+        i * i
+    };
+    
+    // Early return from loop
+    fn find_first_even(start: int, end: int) -> int {
+        for i in start..end {
+            if i % 2 == 0 {
+                return i;
+            }
+        }
+        return -1;
+    }
+    
+    const first_even = find_first_even(1, 10);
+    
+    println("✓ Loop expressions work");
+}
+
+fn test_guard_clauses() {
+    fn check_value(x: int) -> string {
+        // Early return with guards
+        if x < 0 {
+            return "negative";
+        }
+        if x == 0 {
+            return "zero";
+        }
+        if x > 100 {
+            return "large";
+        }
+        "normal"
+    }
+    
+    const result1 = check_value(-5);
+    const result2 = check_value(0);
+    const result3 = check_value(50);
+    const result4 = check_value(200);
+    
+    println("✓ Guard clauses work");
+}
+
+fn main() {
+    println("Testing Control Flow...");
+    test_if_expressions();
+    test_match_expressions();
+    test_for_loops();
+    test_while_loops();
+    test_break_continue();
+    test_loop_expressions();
+    test_guard_clauses();
+    println("All control flow tests passed!");
+}

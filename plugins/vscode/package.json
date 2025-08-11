@@ -1,0 +1,136 @@
+{
+  "name": "zenoc",
+  "displayName": "Zenoc Language Support",
+  "description": "Syntax highlighting and language support for Zenoc programming language",
+  "version": "0.0.1",
+  "publisher": "zenoc",
+  "engines": {
+    "vscode": "^1.74.0"
+  },
+  "categories": [
+    "Programming Languages",
+    "Snippets",
+    "Formatters"
+  ],
+  "keywords": [
+    "zenoc",
+    "zeno",
+    "systems programming",
+    "language"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/yourusername/zenoc"
+  },
+  "activationEvents": [
+    "onLanguage:zenoc"
+  ],
+  "main": "./out/extension.js",
+  "contributes": {
+    "languages": [
+      {
+        "id": "zenoc",
+        "aliases": [
+          "Zenoc",
+          "zenoc"
+        ],
+        "extensions": [
+          ".zn"
+        ],
+        "configuration": "./language-configuration.json"
+      }
+    ],
+    "grammars": [
+      {
+        "language": "zenoc",
+        "scopeName": "source.zenoc",
+        "path": "./syntaxes/zenoc.tmLanguage.json"
+      }
+    ],
+    "snippets": [
+      {
+        "language": "zenoc",
+        "path": "./snippets/zenoc.json"
+      }
+    ],
+    "configuration": {
+      "title": "Zenoc",
+      "properties": {
+        "zenoc.compilerPath": {
+          "type": "string",
+          "default": "zeno",
+          "description": "Path to the Zenoc compiler executable"
+        },
+        "zenoc.enableLinting": {
+          "type": "boolean",
+          "default": true,
+          "description": "Enable/disable Zenoc linting"
+        },
+        "zenoc.buildOnSave": {
+          "type": "boolean",
+          "default": false,
+          "description": "Automatically build on save"
+        }
+      }
+    },
+    "commands": [
+      {
+        "command": "zenoc.build",
+        "title": "Zenoc: Build Current File"
+      },
+      {
+        "command": "zenoc.run",
+        "title": "Zenoc: Build and Run Current File"
+      },
+      {
+        "command": "zenoc.checkSyntax",
+        "title": "Zenoc: Check Syntax"
+      }
+    ],
+    "problemMatchers": [
+      {
+        "name": "zenoc",
+        "owner": "zenoc",
+        "fileLocation": [
+          "relative",
+          "${workspaceFolder}"
+        ],
+        "pattern": {
+          "regexp": "^(.*):(\\d+):(\\d+):\\s+(warning|error):\\s+(.*)$",
+          "file": 1,
+          "line": 2,
+          "column": 3,
+          "severity": 4,
+          "message": 5
+        }
+      }
+    ],
+    "taskDefinitions": [
+      {
+        "type": "zenoc",
+        "required": [
+          "task"
+        ],
+        "properties": {
+          "task": {
+            "type": "string",
+            "description": "The Zenoc task to run"
+          }
+        }
+      }
+    ]
+  },
+  "scripts": {
+    "vscode:prepublish": "npm run compile",
+    "compile": "tsc -p ./",
+    "watch": "tsc -watch -p ./",
+    "package": "vsce package",
+    "publish": "vsce publish"
+  },
+  "devDependencies": {
+    "@types/node": "^18.0.0",
+    "@types/vscode": "^1.74.0",
+    "@vscode/vsce": "^2.15.0",
+    "typescript": "^4.9.0"
+  }
+}

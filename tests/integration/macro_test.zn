@@ -1,0 +1,74 @@
+// Basic macro functionality tests
+
+// Simple macro definitions
+@define PI 3.14159
+@define VERSION "1.0.0"
+@define DEBUG
+
+// Function-like macros
+@define MAX(a, b) ((a) > (b) ? (a) : (b))
+@define SQUARE(x) ((x) * (x))
+@define LOG(msg) printf("DEBUG: %s\n", msg)
+
+// Conditional compilation
+@ifdef DEBUG
+    @define LOG_DEBUG(msg) printf("DEBUG: %s\n", msg)
+@else
+    @define LOG_DEBUG(msg)
+@endif
+
+fn test_simple_macros() {
+    let radius = 5
+    let area = PI * SQUARE(radius)
+    
+    let version = VERSION
+    
+    return 0
+}
+
+fn test_function_macros() {
+    let a = 10
+    let b = 20
+    let max_val = MAX(a, b)
+    
+    LOG("Testing function macros")
+    LOG_DEBUG("This will only show if DEBUG is defined")
+    
+    return max_val
+}
+
+@ifndef PRODUCTION
+fn debug_function() {
+    LOG_DEBUG("This function only exists in debug builds")
+    return 0
+}
+@endif
+
+@ifdef FEATURE_X
+fn feature_x_function() {
+    LOG("Feature X is enabled")
+    return 1
+}
+@else
+fn feature_x_stub() {
+    LOG("Feature X is disabled")
+    return 0
+}
+@endif
+
+fn main() {
+    test_simple_macros()
+    let result = test_function_macros()
+    
+    @ifndef PRODUCTION
+        debug_function()
+    @endif
+    
+    @ifdef FEATURE_X
+        feature_x_function()
+    @else
+        feature_x_stub()
+    @endif
+    
+    return 0
+}

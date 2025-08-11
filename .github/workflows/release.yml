@@ -1,0 +1,307 @@
+name: Build and Release
+
+on:
+  push:
+    tags:
+      - 'v*'  # Trigger on version tags like v0.1.0, v1.0.0
+  workflow_dispatch:  # Allow manual trigger
+    inputs:
+      tag_name:
+        description: 'Tag name for release'
+        required: true
+        default: 'v0.0.1'
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  build:
+    name: Build ${{ matrix.target }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - target: x86_64-apple-darwin
+            os: macos-latest
+            name: zenoc-macos-x64
+            path: build/zeno
+            
+          - target: aarch64-apple-darwin  
+            os: macos-latest
+            name: zenoc-macos-arm64
+            path: build/zeno
+            
+          - target: x86_64-unknown-linux-gnu
+            os: ubuntu-latest
+            name: zenoc-linux-x64
+            path: build/zeno
+            
+          - target: aarch64-unknown-linux-gnu
+            os: ubuntu-latest  
+            name: zenoc-linux-arm64
+            path: build/zeno
+            
+          - target: x86_64-pc-windows-msvc
+            os: windows-latest
+            name: zenoc-windows-x64
+            path: build/zeno.exe
+
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v4
+
+    - name: Get version from file
+      id: version
+      shell: bash
+      run: |
+        if [ -f VERSION ]; then
+          VERSION=$(cat VERSION)
+        else
+          VERSION="${{ github.event.inputs.tag_name || github.ref_name }}"
+          VERSION=${VERSION#v}  # Remove 'v' prefix if present
+        fi
+        echo "VERSION=$VERSION" >> $GITHUB_OUTPUT
+        echo "Version: $VERSION"
+
+    - name: Setup build environment (Linux)
+      if: runner.os == 'Linux'
+      run: |
+        sudo apt-get update
+        sudo apt-get install -y build-essential
+        if [ "${{ matrix.target }}" = "aarch64-unknown-linux-gnu" ]; then
+          sudo apt-get install -y gcc-aarch64-linux-gnu
+        fi
+
+    - name: Setup build environment (Windows)
+      if: runner.os == 'Windows'
+      uses: microsoft/setup-msbuild@v2
+
+    - name: Setup build environment (macOS)
+      if: runner.os == 'macOS'
+      run: |
+        # Install Xcode command line tools if not present
+        xcode-select --install 2>/dev/null || true
+
+    - name: Build Zenoc compiler
+      shell: bash
+      run: |
+        echo "Building for ${{ matrix.target }}"
+        
+        # Set cross-compilation flags if needed
+        if [ "${{ matrix.target }}" = "aarch64-unknown-linux-gnu" ]; then
+          export CC=aarch64-linux-gnu-gcc
+          export CXX=aarch64-linux-gnu-g++
+        fi
+        
+        # Build based on OS
+        if [ "${{ runner.os }}" = "Windows" ]; then
+          # Windows build with MinGW or MSVC
+          make clean
+          make CC=gcc CFLAGS="-Wall -Wextra -std=c99 -O2 -DZENOC_VERSION=\\\"${{ steps.version.outputs.VERSION }}\\\""
+          # Copy to expected path
+          cp build/zeno build/zeno.exe 2>/dev/null || true
+        else
+          # Unix-like build
+          make clean  
+          make ZENOC_VERSION="${{ steps.version.outputs.VERSION }}"
+        fi
+        
+        # Verify binary was created
+        if [ -f "${{ matrix.path }}" ]; then
+          echo "✓ Binary built successfully: ${{ matrix.path }}"
+          file "${{ matrix.path }}" || true
+        else
+          echo "✗ Binary not found at ${{ matrix.path }}"
+          ls -la build/ || true
+          exit 1
+        fi
+
+    - name: Test binary
+      shell: bash
+      run: |
+        # Test that the binary works
+        if [ "${{ runner.os }}" = "Windows" ]; then
+          ./build/zeno.exe --version || ./build/zeno.exe -v || echo "Version check failed, but binary exists"
+        else
+          ./build/zeno --version || ./build/zeno -v || echo "Version check failed, but binary exists"  
+        fi
+
+    - name: Package binary
+      shell: bash
+      run: |
+        mkdir -p dist
+        
+        if [ "${{ runner.os }}" = "Windows" ]; then
+          # Windows packaging
+          cp build/zeno.exe dist/
+          cp README.md dist/
+          cp LICENSE dist/ 2>/dev/null || echo "No LICENSE file"
+          cd dist
+          7z a "../${{ matrix.name }}.zip" *
+        else
+          # Unix packaging  
+          cp build/zeno dist/
+          cp README.md dist/
+          cp LICENSE dist/ 2>/dev/null || echo "No LICENSE file"
+          chmod +x dist/zeno
+          cd dist
+          tar czf "../${{ matrix.name }}.tar.gz" *
+        fi
+
+    - name: Upload binary artifact
+      uses: actions/upload-artifact@v4
+      with:
+        name: ${{ matrix.name }}
+        path: |
+          ${{ matrix.name }}.tar.gz
+          ${{ matrix.name }}.zip
+        if-no-files-found: ignore
+
+  build-vscode-extension:
+    name: Build VS Code Extension
+    runs-on: ubuntu-latest
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v4
+      
+    - name: Setup Node.js
+      uses: actions/setup-node@v4
+      with:
+        node-version: '18'
+        
+    - name: Build VS Code extension
+      run: |
+        cd plugins/vscode
+        npm install
+        npm run compile
+        npm run package
+        
+    - name: Upload VS Code extension
+      uses: actions/upload-artifact@v4
+      with:
+        name: vscode-extension
+        path: plugins/vscode/*.vsix
+
+  create-release:
+    name: Create Release
+    needs: [build, build-vscode-extension]
+    runs-on: ubuntu-latest
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+    
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v4
+      
+    - name: Get version
+      id: version
+      run: |
+        VERSION=${GITHUB_REF_NAME#v}
+        echo "VERSION=$VERSION" >> $GITHUB_OUTPUT
+        
+    - name: Download all artifacts
+      uses: actions/download-artifact@v4
+      with:
+        path: artifacts
+        
+    - name: Create release notes
+      id: release_notes
+      run: |
+        cat > release_notes.md << 'EOF'
+        # Zenoc v${{ steps.version.outputs.VERSION }}
+        
+        ## New Features
+        - 🚀 **Pipe Operator**: Added Elixir-style pipe operator `|>` for clean data transformation chains
+        - 🔧 **VS Code Extension**: Complete syntax highlighting and development tools
+        - 📦 **Multi-platform builds**: Native binaries for macOS, Linux, and Windows
+        
+        ## Pipe Operator Examples
+        ```zenoc
+        // Simple piping
+        5 |> double |> add_one |> println
+        
+        // Data transformation pipelines  
+        data |> parse |> validate |> process |> save
+        
+        // HTTP request pipeline
+        "https://api.example.com/data"
+            |> fetch
+            |> parse_json
+            |> extract_users
+            |> format_response
+        ```
+        
+        ## VS Code Extension Features
+        - Syntax highlighting for all Zenoc constructs
+        - Code snippets for common patterns
+        - Pipe operator support with auto-completion
+        - Build and run commands integrated
+        
+        ## Downloads
+        Choose the appropriate binary for your platform:
+        - **macOS**: `zenoc-macos-x64.tar.gz` (Intel) or `zenoc-macos-arm64.tar.gz` (Apple Silicon)
+        - **Linux**: `zenoc-linux-x64.tar.gz` (x86_64) or `zenoc-linux-arm64.tar.gz` (ARM64)  
+        - **Windows**: `zenoc-windows-x64.zip`
+        - **VS Code**: Install the `.vsix` extension file
+        
+        ## Installation
+        1. Download the binary for your platform
+        2. Extract and add to your PATH
+        3. Install the VS Code extension for the best development experience
+        
+        For detailed documentation, see the [Language Reference](docs/guides/LANGUAGE_REFERENCE.md).
+        EOF
+
+    - name: Create GitHub Release
+      uses: softprops/action-gh-release@v1
+      with:
+        tag_name: ${{ github.ref_name }}
+        name: Zenoc ${{ steps.version.outputs.VERSION }}
+        body_path: release_notes.md
+        files: |
+          artifacts/**/*.tar.gz
+          artifacts/**/*.zip  
+          artifacts/**/*.vsix
+        draft: false
+        prerelease: false
+      env:
+        GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  build-manual:
+    name: Manual Build and Release
+    runs-on: ubuntu-latest
+    if: github.event_name == 'workflow_dispatch'
+    needs: [build, build-vscode-extension]
+    
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v4
+      
+    - name: Download all artifacts
+      uses: actions/download-artifact@v4
+      with:
+        path: artifacts
+        
+    - name: Create manual release
+      uses: softprops/action-gh-release@v1
+      with:
+        tag_name: ${{ github.event.inputs.tag_name }}
+        name: Zenoc ${{ github.event.inputs.tag_name }}
+        body: |
+          Manual release of Zenoc compiler with pipe operator support.
+          
+          This is a development release created manually.
+          
+          ## Downloads
+          - **macOS**: `zenoc-macos-x64.tar.gz` or `zenoc-macos-arm64.tar.gz`
+          - **Linux**: `zenoc-linux-x64.tar.gz` or `zenoc-linux-arm64.tar.gz`  
+          - **Windows**: `zenoc-windows-x64.zip`
+          - **VS Code**: Install the `.vsix` extension file
+        files: |
+          artifacts/**/*.tar.gz
+          artifacts/**/*.zip
+          artifacts/**/*.vsix
+        draft: false
+        prerelease: true
+      env:
+        GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

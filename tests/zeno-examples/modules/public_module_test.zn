@@ -1,0 +1,49 @@
+// Test module with public interfaces for header generation
+
+// Public type alias
+pub type UserId = int;
+pub type UserName = string;
+
+// Public struct
+pub struct User {
+    id: UserId,
+    name: UserName,
+    active: boolean,
+}
+
+// Public enum  
+pub enum Status {
+    Active,
+    Inactive,
+    Pending,
+}
+
+// Public functions
+pub fn create_user(name: UserName):UserId {
+    return 1;
+}
+
+pub fn get_user(id: UserId):User {
+    let user = User { id: id, name: "test", active: true };
+    return user;
+}
+
+pub fn validate_user(user: User):boolean {
+    return user.active;
+}
+
+// Private function (should not appear in header)
+fn internal_helper():int {
+    return 42;
+}
+
+// Private type (should not appear in header)
+type InternalData = string;
+
+fn main():int {
+    let user_id = create_user("Alice");
+    let user = get_user(user_id);
+    let is_valid = validate_user(user);
+    
+    return 0;
+}

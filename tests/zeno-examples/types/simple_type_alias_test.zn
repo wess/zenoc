@@ -1,0 +1,7 @@
+// Simple type alias test
+
+type MyInt = int;
+
+fn main():int {
+    return 0;
+}

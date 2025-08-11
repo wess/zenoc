@@ -1,0 +1,67 @@
+// Test defer statements for scope-exit cleanup
+
+fn cleanup_resource() {
+    println("Resource cleaned up");
+}
+
+fn test_defer_simple() {
+    println("Before defer");
+    defer cleanup_resource();
+    println("After defer");
+} // defer runs here
+
+fn test_defer_multiple() {
+    defer println("First defer");
+    defer println("Second defer");
+    defer println("Third defer");
+    println("Main code");
+} // defers run in reverse order: Third, Second, First
+
+fn test_defer_with_variables() {
+    let x = 10;
+    defer println("x was:", x);
+    
+    x = 20;
+    println("x is now:", x);
+} // defer uses the original value of x
+
+fn test_defer_block() {
+    defer {
+        println("Cleanup step 1");
+        println("Cleanup step 2");
+        cleanup_resource();
+    };
+    
+    println("Main function work");
+}
+
+fn test_defer_with_loops() {
+    for i in 0..3 {
+        defer println("Loop cleanup for i:", i);
+        println("Loop iteration:", i);
+    } // defer runs at end of each loop iteration
+}
+
+fn test_defer_with_conditions() {
+    let should_cleanup = true;
+    
+    if should_cleanup {
+        defer println("Conditional cleanup");
+        println("Inside if block");
+    } // defer runs at end of if block
+    
+    println("After if block");
+}
+
+fn main():void {
+    println("=== Testing Defer Statements ===");
+    
+    test_defer_simple();
+    test_defer_multiple();
+    test_defer_with_variables();
+    test_defer_block();
+    test_defer_with_loops();
+    test_defer_with_conditions();
+    
+    println("All defer tests completed");
+}

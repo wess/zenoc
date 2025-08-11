@@ -1,0 +1,40 @@
+// Test cases for the pipe operator |>
+
+fn double(x: int) -> int {
+    return x * 2;
+}
+
+fn add_one(x: int) -> int {
+    return x + 1;
+}
+
+fn to_string(x: int) -> string {
+    // In real implementation this would convert int to string
+    // For now, just return a placeholder
+    return "converted";
+}
+
+fn greet(name: string) -> string {
+    return $"Hello, {name}!";
+}
+
+fn main() {
+    // Test 1: Simple pipe with one function
+    let result1 = 5 |> double;
+    println($"5 |> double = {result1}"); // Should be 10
+    
+    // Test 2: Pipe chain
+    let result2 = 3 |> double |> add_one;
+    println($"3 |> double |> add_one = {result2}"); // Should be 7
+    
+    // Test 3: String pipe
+    let greeting = "World" |> greet;
+    println(greeting); // Should be "Hello, World!"
+    
+    // Test 4: Complex pipe chain
+    let result3 = 10 |> add_one |> double |> to_string;
+    println($"10 |> add_one |> double |> to_string = {result3}");
+    
+    // Test 5: Pipe with direct function call
+    "Test" |> println;
+}

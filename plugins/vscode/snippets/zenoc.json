@@ -1,0 +1,300 @@
+{
+  "Main Function": {
+    "prefix": "main",
+    "body": [
+      "fn main() {",
+      "\t${1:println(\"Hello, Zenoc!\");}",
+      "}"
+    ],
+    "description": "Create main function"
+  },
+  "Function": {
+    "prefix": "fn",
+    "body": [
+      "fn ${1:function_name}(${2:params}) -> ${3:ReturnType} {",
+      "\t$0",
+      "}"
+    ],
+    "description": "Create a function"
+  },
+  "Struct": {
+    "prefix": "struct",
+    "body": [
+      "struct ${1:StructName} {",
+      "\t${2:field}: ${3:Type}",
+      "}"
+    ],
+    "description": "Create a struct"
+  },
+  "Struct with Methods": {
+    "prefix": "structm",
+    "body": [
+      "struct ${1:StructName} {",
+      "\t${2:field}: ${3:Type}",
+      "}",
+      "",
+      "extend ${1:StructName} {",
+      "\tfn new(${4:params}) -> ${1:StructName} {",
+      "\t\t${1:StructName} {",
+      "\t\t\t${2:field}: ${5:value}",
+      "\t\t}",
+      "\t}",
+      "\t",
+      "\tfn ${6:method_name}(self) -> ${7:ReturnType} {",
+      "\t\t$0",
+      "\t}",
+      "}"
+    ],
+    "description": "Create a struct with methods"
+  },
+  "Enum": {
+    "prefix": "enum",
+    "body": [
+      "enum ${1:EnumName} {",
+      "\t${2:Variant1},",
+      "\t${3:Variant2}(${4:Type}),",
+      "\t${5:Variant3} { ${6:field}: ${7:Type} }",
+      "}"
+    ],
+    "description": "Create an enum"
+  },
+  "Import": {
+    "prefix": "import",
+    "body": [
+      "import { ${1:items} } from \"${2:module}\";"
+    ],
+    "description": "Import statement"
+  },
+  "If Statement": {
+    "prefix": "if",
+    "body": [
+      "if ${1:condition} {",
+      "\t$0",
+      "}"
+    ],
+    "description": "If statement"
+  },
+  "If-Else Statement": {
+    "prefix": "ife",
+    "body": [
+      "if ${1:condition} {",
+      "\t${2:// true branch}",
+      "} else {",
+      "\t${3:// false branch}",
+      "}"
+    ],
+    "description": "If-else statement"
+  },
+  "Match Expression": {
+    "prefix": "match",
+    "body": [
+      "match ${1:expression} {",
+      "\t${2:pattern1} => ${3:result1},",
+      "\t${4:pattern2} => ${5:result2},",
+      "\t_ => ${6:default}",
+      "}"
+    ],
+    "description": "Match expression"
+  },
+  "For Loop": {
+    "prefix": "for",
+    "body": [
+      "for ${1:item} in ${2:iterator} {",
+      "\t$0",
+      "}"
+    ],
+    "description": "For loop"
+  },
+  "While Loop": {
+    "prefix": "while",
+    "body": [
+      "while ${1:condition} {",
+      "\t$0",
+      "}"
+    ],
+    "description": "While loop"
+  },
+  "Print": {
+    "prefix": "print",
+    "body": [
+      "println(\"$1\");"
+    ],
+    "description": "Print line"
+  },
+  "Print Interpolated": {
+    "prefix": "printi",
+    "body": [
+      "println($\"${1:text} {${2:variable}}\");"
+    ],
+    "description": "Print with string interpolation"
+  },
+  "Test Function": {
+    "prefix": "test",
+    "body": [
+      "fn test_${1:name}() {",
+      "\t// Arrange",
+      "\t${2:// setup}",
+      "\t",
+      "\t// Act",
+      "\t${3:// execute}",
+      "\t",
+      "\t// Assert",
+      "\t${4:assert_eq!(actual, expected);}",
+      "}"
+    ],
+    "description": "Create a test function"
+  },
+  "Async Function": {
+    "prefix": "async",
+    "body": [
+      "async fn ${1:function_name}(${2:params}) -> ${3:ReturnType} {",
+      "\t${4:// async code}",
+      "\t${5:await something;}",
+      "}"
+    ],
+    "description": "Create an async function"
+  },
+  "Defer Statement": {
+    "prefix": "defer",
+    "body": [
+      "defer ${1:cleanup_code};"
+    ],
+    "description": "Defer statement for cleanup"
+  },
+  "Arc (Reference Counting)": {
+    "prefix": "arc",
+    "body": [
+      "const ${1:shared} = Arc::new(${2:value});",
+      "const ${3:clone} = ${1:shared}.clone();"
+    ],
+    "description": "Create Arc reference counted value"
+  },
+  "Result Type": {
+    "prefix": "result",
+    "body": [
+      "fn ${1:function_name}() -> Result<${2:T}, ${3:E}> {",
+      "\tif ${4:success_condition} {",
+      "\t\tOk(${5:value})",
+      "\t} else {",
+      "\t\tErr(${6:error})",
+      "\t}",
+      "}"
+    ],
+    "description": "Function returning Result"
+  },
+  "Option Type": {
+    "prefix": "option",
+    "body": [
+      "fn ${1:function_name}() -> Option<${2:T}> {",
+      "\tif ${3:condition} {",
+      "\t\tSome(${4:value})",
+      "\t} else {",
+      "\t\tNone",
+      "\t}",
+      "}"
+    ],
+    "description": "Function returning Option"
+  },
+  "Protocol": {
+    "prefix": "protocol",
+    "body": [
+      "protocol ${1:ProtocolName} {",
+      "\tfn ${2:method_name}(self) -> ${3:ReturnType};",
+      "}"
+    ],
+    "description": "Create a protocol (trait)"
+  },
+  "Generic Function": {
+    "prefix": "fng",
+    "body": [
+      "fn ${1:function_name}<${2:T}>(${3:param}: ${2:T}) -> ${4:ReturnType} {",
+      "\t$0",
+      "}"
+    ],
+    "description": "Create a generic function"
+  },
+  "Region Block": {
+    "prefix": "region",
+    "body": [
+      "region ${1:name} {",
+      "\t${2:// allocations in this region}",
+      "\t$0",
+      "} // bulk deallocation here"
+    ],
+    "description": "Create a region allocation block"
+  },
+  "Module": {
+    "prefix": "mod",
+    "body": [
+      "mod ${1:module_name} {",
+      "\t$0",
+      "}"
+    ],
+    "description": "Create a module"
+  },
+  "Constant": {
+    "prefix": "const",
+    "body": [
+      "const ${1:NAME}: ${2:Type} = ${3:value};"
+    ],
+    "description": "Declare a constant"
+  },
+  "Let Binding": {
+    "prefix": "let",
+    "body": [
+      "let ${1:mut }${2:name} = ${3:value};"
+    ],
+    "description": "Let binding"
+  },
+  "TODO Comment": {
+    "prefix": "todo",
+    "body": [
+      "// TODO: ${1:description}"
+    ],
+    "description": "TODO comment"
+  },
+  "Doc Comment": {
+    "prefix": "doc",
+    "body": [
+      "/// ${1:Summary}",
+      "///",
+      "/// ${2:Description}",
+      "///"
+    ],
+    "description": "Documentation comment"
+  },
+  "Pipe Operation": {
+    "prefix": "pipe",
+    "body": [
+      "${1:value} |> ${2:function}"
+    ],
+    "description": "Pipe operator for data flow"
+  },
+  "Pipe Chain": {
+    "prefix": "pipec",
+    "body": [
+      "${1:value}",
+      "    |> ${2:function1}",
+      "    |> ${3:function2}",
+      "    |> ${4:function3}"
+    ],
+    "description": "Multi-step pipe chain"
+  },
+  "Print Pipe": {
+    "prefix": "printpipe",
+    "body": [
+      "${1:value} |> println"
+    ],
+    "description": "Pipe value to println"
+  },
+  "Transform Pipe": {
+    "prefix": "tpipe",
+    "body": [
+      "${1:data}",
+      "    |> ${2:transform}",
+      "    |> ${3:process}",
+      "    |> ${4:output}"
+    ],
+    "description": "Data transformation pipeline"
+  }
+}

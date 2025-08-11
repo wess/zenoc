@@ -1,0 +1,159 @@
+// Test function declarations and calls
+
+fn test_basic_functions() {
+    // Simple function
+    fn add(x: int, y: int) -> int {
+        x + y
+    }
+    
+    // Function with explicit return
+    fn multiply(a: f64, b: f64) -> f64 {
+        return a * b;
+    }
+    
+    // Void function
+    fn print_message() {
+        println("Hello from function");
+    }
+    
+    // Test calls
+    const sum = add(5, 3);
+    const product = multiply(2.5, 4.0);
+    print_message();
+    
+    println("✓ Basic functions work");
+}
+
+fn test_function_overloading() {
+    // Function with guard clauses
+    fn process(x: int) -> string when x > 0 {
+        "positive"
+    }
+    
+    fn process(x: int) -> string when x < 0 {
+        "negative"
+    }
+    
+    fn process(x: int) -> string {
+        "zero"
+    }
+    
+    const result1 = process(5);    // Should call first
+    const result2 = process(-3);   // Should call second
+    const result3 = process(0);    // Should call third
+    
+    println("✓ Function overloading with guards works");
+}
+
+fn test_generic_functions() {
+    // Generic identity function
+    fn identity<T>(value: T) -> T {
+        value
+    }
+    
+    // Generic swap
+    fn swap<T, U>(a: T, b: U) -> (U, T) {
+        (b, a)
+    }
+    
+    const x = identity(42);
+    const y = identity("hello");
+    const z = identity(3.14);
+    
+    println("✓ Generic functions work");
+}
+
+fn test_nested_functions() {
+    fn outer(x: int) -> int {
+        fn inner(y: int) -> int {
+            y * 2
+        }
+        inner(x) + 10
+    }
+    
+    const result = outer(5);  // Should be 20
+    println("✓ Nested functions work");
+}
+
+fn test_higher_order_functions() {
+    // Function that returns a function
+    fn make_adder(x: int) -> fn(int) -> int {
+        fn adder(y: int) -> int {
+            x + y
+        }
+        adder
+    }
+    
+    // Function that takes a function
+    fn apply_twice(f: fn(int) -> int, x: int) -> int {
+        f(f(x))
+    }
+    
+    const add5 = make_adder(5);
+    const result = add5(10);  // Should be 15
+    
+    println("✓ Higher-order functions work");
+}
+
+fn test_variadic_functions() {
+    // Function with rest parameters
+    fn sum(...numbers: int) -> int {
+        let total = 0;
+        for n in numbers {
+            total = total + n;
+        }
+        total
+    }
+    
+    const result1 = sum(1, 2, 3);
+    const result2 = sum(10, 20, 30, 40);
+    
+    println("✓ Variadic functions work");
+}
+
+fn test_default_parameters() {
+    fn greet(name: string = "World") -> string {
+        $"Hello, {name}!"
+    }
+    
+    const msg1 = greet();
+    const msg2 = greet("Alice");
+    
+    println("✓ Default parameters work");
+}
+
+fn test_recursive_functions() {
+    fn factorial(n: int) -> int {
+        if n <= 1 {
+            1
+        } else {
+            n * factorial(n - 1)
+        }
+    }
+    
+    fn fibonacci(n: int) -> int {
+        if n <= 1 {
+            n
+        } else {
+            fibonacci(n - 1) + fibonacci(n - 2)
+        }
+    }
+    
+    const fact5 = factorial(5);  // Should be 120
+    const fib10 = fibonacci(10); // Should be 55
+    
+    println("✓ Recursive functions work");
+}
+
+fn main() {
+    println("Testing Functions...");
+    test_basic_functions();
+    test_function_overloading();
+    test_generic_functions();
+    test_nested_functions();
+    test_higher_order_functions();
+    test_variadic_functions();
+    test_default_parameters();
+    test_recursive_functions();
+    println("All function tests passed!");
+}

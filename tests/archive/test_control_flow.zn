@@ -1,0 +1,28 @@
+fn test_control_flow():int {
+    let x = 10;
+    
+    // Test if statement
+    if x > 5 {
+        x = 20;
+    } else {
+        x = 0;
+    }
+    
+    // Test match statement
+    match x {
+        20 => { x = 30; }
+        _ => { x = 0; }
+    }
+    
+    // Test while loop
+    while x > 0 {
+        x = x - 1;
+    }
+    
+    // Test for loop
+    for i in 0..5 {
+        x = x + 1;
+    }
+    
+    return x;
+}

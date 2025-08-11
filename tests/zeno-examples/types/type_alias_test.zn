@@ -1,0 +1,24 @@
+// Test TypeScript-style type alias declarations
+
+// Simple type alias
+type MyInt = int;
+type MyString = string;
+
+// Public type aliases
+pub type UserId = int;
+pub type UserName = string;
+
+fn main():int {
+    let id:MyInt = 42;
+    let name:MyString = "test";
+    
+    let user_id:UserId = 100;
+    let user_name:UserName = "alice";
+    
+    // Test that type aliases work in expressions
+    if id > 0 {
+        return 1;
+    }
+    
+    return 0;
+}

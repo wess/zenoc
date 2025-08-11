@@ -1,0 +1,41 @@
+struct Point {
+    x: int,
+    y: int
+}
+
+enum Status {
+    Success,
+    Error
+}
+
+fn test_features():int {
+    // Test assignments
+    let mut x = 10;
+    x = 20;
+    
+    // Test binary operators
+    let y = x + 15;
+    let z = y * 2;
+    
+    // Test struct creation
+    let point = Point { x: z, y: 100 };
+    
+    // Test comparisons
+    if point.x > 50 {
+        // Test match with atoms and literals
+        match :ok {
+            :ok => { 
+                let result = 42;
+                return result; 
+            }
+            :error => { return 1; }
+            _ => { return 0; }
+        }
+    } else {
+        return 2;
+    }
+}
+
+fn main():int {
+    return test_features();
+}

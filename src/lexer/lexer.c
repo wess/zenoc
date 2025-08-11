@@ -1,4 +1,5 @@
 #include "lexer.h"
+#include "preprocessor/preprocessor.h"
 #include "common/common.h"
 #include <ctype.h>
 
@@ -86,7 +87,10 @@ static Token read_identifier(Lexer *lexer) {
     else if (strcmp(value, "pub") == 0) type = TOKEN_PUB;
     else if (strcmp(value, "struct") == 0) type = TOKEN_STRUCT;
     else if (strcmp(value, "enum") == 0) type = TOKEN_ENUM;
+    else if (strcmp(value, "union") == 0) type = TOKEN_UNION;
+    else if (strcmp(value, "type") == 0) type = TOKEN_TYPE;
     else if (strcmp(value, "trait") == 0) type = TOKEN_TRAIT;
+    else if (strcmp(value, "protocol") == 0) type = TOKEN_PROTOCOL;
     else if (strcmp(value, "extend") == 0) type = TOKEN_EXTEND;
     else if (strcmp(value, "module") == 0) type = TOKEN_MODULE;
     else if (strcmp(value, "mut") == 0) type = TOKEN_MUT;
@@ -95,6 +99,14 @@ static Token read_identifier(Lexer *lexer) {
     else if (strcmp(value, "while") == 0) type = TOKEN_WHILE;
     else if (strcmp(value, "break") == 0) type = TOKEN_BREAK;
     else if (strcmp(value, "continue") == 0) type = TOKEN_CONTINUE;
+    else if (strcmp(value, "defer") == 0) type = TOKEN_DEFER;
+    else if (strcmp(value, "async") == 0) type = TOKEN_ASYNC;
+    else if (strcmp(value, "await") == 0) type = TOKEN_AWAIT;
+    else if (strcmp(value, "move") == 0) type = TOKEN_MOVE;
+    else if (strcmp(value, "owned") == 0) type = TOKEN_OWNED;
+    else if (strcmp(value, "linear") == 0) type = TOKEN_LINEAR;
+    else if (strcmp(value, "consume") == 0) type = TOKEN_CONSUME;
+    else if (strcmp(value, "region") == 0) type = TOKEN_REGION;
     else if (strcmp(value, "and") == 0) type = TOKEN_AND;
     else if (strcmp(value, "or") == 0) type = TOKEN_OR;
     else if (strcmp(value, "true") == 0) type = TOKEN_TRUE;
@@ -105,6 +117,16 @@ static Token read_identifier(Lexer *lexer) {
     else if (strcmp(value, "is_bool") == 0) type = TOKEN_IS_BOOL;
     else if (strcmp(value, "is_atom") == 0) type = TOKEN_IS_ATOM;
     else if (strcmp(value, "is_nil") == 0) type = TOKEN_IS_NIL;
+    
+    // Check for macro directives starting with @
+    if (value[0] == '@') {
+        if (strcmp(value, "@define") == 0) type = TOKEN_MACRO_DEFINE;
+        else if (strcmp(value, "@undef") == 0) type = TOKEN_MACRO_UNDEF;
+        else if (strcmp(value, "@ifdef") == 0) type = TOKEN_MACRO_IFDEF;
+        else if (strcmp(value, "@ifndef") == 0) type = TOKEN_MACRO_IFNDEF;
+        else if (strcmp(value, "@else") == 0) type = TOKEN_MACRO_ELSE;
+        else if (strcmp(value, "@endif") == 0) type = TOKEN_MACRO_ENDIF;
+    }
     
     return (Token){type, value, lexer->line, start_col};
 }
@@ -358,9 +380,168 @@ static Token read_interpolated_string(Lexer *lexer) {
     return (Token){TOKEN_STRING_INTERPOLATED, value, lexer->line, start_col};
 }
 
+// Process macro directives and expand macros in source text
+static char* preprocess_source_with_directives(Lexer *lexer, const char *source) {
+    if (!source || !lexer || !lexer->preprocessor) return zeno_strdup(source);
+    
+    int output_capacity = strlen(source) * 2;
+    char* output = zeno_malloc(output_capacity);
+    int output_len = 0;
+    
+    const char* line_start = source;
+    const char* pos = source;
+    
+    while (*pos) {
+        // Find end of current line
+        const char* line_end = pos;
+        while (*line_end && *line_end != '\n') line_end++;
+        
+        int line_len = line_end - line_start;
+        char* line = zeno_malloc(line_len + 1);
+        strncpy(line, line_start, line_len);
+        line[line_len] = '\0';
+        
+        // Trim whitespace from line
+        char* trimmed = line;
+        while (isspace(*trimmed)) trimmed++;
+        
+        bool skip_line = should_skip_line(lexer->preprocessor);
+        
+        // Check if this is a macro directive
+        if (trimmed[0] == '@') {
+            if (strncmp(trimmed, "@define ", 8) == 0) {
+                if (!skip_line) {
+                    // Parse @define directive
+                    char* def_line = trimmed + 8;
+                    while (isspace(*def_line)) def_line++;
+                    
+                    // Find macro name and check for function-like macro
+                    char* name_start = def_line;
+                    char* name_end = name_start;
+                    while (*name_end && !isspace(*name_end) && *name_end != '(') name_end++;
+                    
+                    int name_len = name_end - name_start;
+                    char* macro_name = zeno_malloc(name_len + 1);
+                    strncpy(macro_name, name_start, name_len);
+                    macro_name[name_len] = '\0';
+                    
+                    // Check if this is a function-like macro
+                    if (*name_end == '(') {
+                        // Parse parameters
+                        char* param_start = name_end;
+                        char* param_end = param_start;
+                        while (*param_end && *param_end != ')') param_end++;
+                        if (*param_end == ')') param_end++;
+                        
+                        int param_text_len = param_end - param_start;
+                        char* param_text = zeno_malloc(param_text_len + 1);
+                        strncpy(param_text, param_start, param_text_len);
+                        param_text[param_text_len] = '\0';
+                        
+                        int param_count;
+                        char** params = parse_macro_parameters(param_text, &param_count);
+                        
+                        // Find replacement text
+                        char* replacement = param_end;
+                        while (isspace(*replacement)) replacement++;
+                        
+                        define_function_macro(lexer->preprocessor, macro_name, params, param_count, replacement);
+                        free(param_text);
+                    } else {
+                        // Simple macro
+                        // Find replacement text
+                        char* replacement = name_end;
+                        while (isspace(*replacement)) replacement++;
+                        
+                        define_macro(lexer->preprocessor, macro_name, replacement);
+                    }
+                    
+                    free(macro_name);
+                }
+            } else if (strncmp(trimmed, "@undef ", 7) == 0) {
+                if (!skip_line) {
+                    char* undef_line = trimmed + 7;
+                    while (isspace(*undef_line)) undef_line++;
+                    
+                    // Find macro name to undefine
+                    char* name_end = undef_line;
+                    while (*name_end && !isspace(*name_end)) name_end++;
+                    *name_end = '\0';
+                    
+                    undefine_macro(lexer->preprocessor, undef_line);
+                }
+            } else if (strncmp(trimmed, "@ifdef ", 7) == 0) {
+                char* ifdef_line = trimmed + 7;
+                while (isspace(*ifdef_line)) ifdef_line++;
+                
+                char* name_end = ifdef_line;
+                while (*name_end && !isspace(*name_end)) name_end++;
+                *name_end = '\0';
+                
+                process_ifdef(lexer->preprocessor, ifdef_line);
+            } else if (strncmp(trimmed, "@ifndef ", 8) == 0) {
+                char* ifndef_line = trimmed + 8;
+                while (isspace(*ifndef_line)) ifndef_line++;
+                
+                char* name_end = ifndef_line;
+                while (*name_end && !isspace(*name_end)) name_end++;
+                *name_end = '\0';
+                
+                process_ifndef(lexer->preprocessor, ifndef_line);
+            } else if (strncmp(trimmed, "@else", 5) == 0) {
+                process_else(lexer->preprocessor);
+            } else if (strncmp(trimmed, "@endif", 6) == 0) {
+                process_endif(lexer->preprocessor);
+            }
+            
+            // Skip macro directive lines in output
+            free(line);
+        } else if (!skip_line) {
+            // Expand macros in regular code lines
+            char* expanded = expand_macros(lexer->preprocessor, line);
+            int expanded_len = strlen(expanded);
+            
+            // Ensure output buffer is large enough
+            while (output_len + expanded_len + 2 >= output_capacity) {
+                output_capacity *= 2;
+                output = zeno_realloc(output, output_capacity);
+            }
+            
+            strcpy(output + output_len, expanded);
+            output_len += expanded_len;
+            
+            // Add newline if original had one
+            if (*line_end == '\n') {
+                output[output_len++] = '\n';
+            }
+            
+            free(expanded);
+            free(line);
+        } else {
+            // Skipping this line due to conditional compilation
+            free(line);
+        }
+        
+        // Move to next line
+        pos = line_end;
+        if (*pos == '\n') pos++;
+        line_start = pos;
+    }
+    
+    output[output_len] = '\0';
+    return output;
+}
+
 Lexer* lexer_new(const char *source) {
     Lexer *lexer = zeno_malloc(sizeof(Lexer));
-    lexer->source = source;
+    lexer->preprocessor = preprocessor_new();
+    
+    // Preprocess the source text (expand macros)
+    lexer->preprocessed_source = preprocess_source_with_directives(lexer, source);
+    
+    // Use preprocessed source as the main source
+    lexer->source = lexer->preprocessed_source;
+    
     lexer->position = 0;
     lexer->line = 1;
     lexer->column = 1;
@@ -369,6 +550,12 @@ Lexer* lexer_new(const char *source) {
 
 void lexer_free(Lexer *lexer) {
     if (lexer) {
+        if (lexer->preprocessed_source) {
+            free(lexer->preprocessed_source);
+        }
+        if (lexer->preprocessor) {
+            preprocessor_free(lexer->preprocessor);
+        }
         free(lexer);
     }
 }
@@ -420,7 +607,33 @@ Token lexer_next_token(Lexer *lexer) {
     
     if (current == ':' && lexer->position + 1 < (int)strlen(lexer->source) &&
         is_alpha(lexer->source[lexer->position + 1])) {
-        return read_atom(lexer);
+        // Check if this looks like a type annotation vs an atom
+        int pos = lexer->position + 1;
+        int len = 0;
+        while (pos < (int)strlen(lexer->source) && is_alnum(lexer->source[pos])) {
+            pos++;
+            len++;
+        }
+        
+        char type_name[32];
+        if (len < sizeof(type_name)) {
+            strncpy(type_name, lexer->source + lexer->position + 1, len);
+            type_name[len] = '\0';
+            
+            // Check if this is a known type name
+            if (strcmp(type_name, "int") == 0 || strcmp(type_name, "string") == 0 ||
+                strcmp(type_name, "bool") == 0 || strcmp(type_name, "f32") == 0 ||
+                strcmp(type_name, "f64") == 0 || strcmp(type_name, "char") == 0 ||
+                strstr(type_name, "int") != NULL) { // covers i8, i16, i32, i64, u8, u16, u32, u64
+                // This looks like a type annotation - let it fall through to normal token handling
+            } else {
+                // This is an atom (:ok, :error, etc.)
+                return read_atom(lexer);
+            }
+        } else {
+            // Long identifier, probably an atom
+            return read_atom(lexer);
+        }
     }
     
     // Handle multi-character and single-character tokens
@@ -518,8 +731,39 @@ Token lexer_next_token(Lexer *lexer) {
                     value = zeno_strdup("::");
                     advance = 2;
                 } else if (is_alpha(next) || next == '_') {
-                    // This is an atom (:ok, :error, etc.)
-                    return read_atom(lexer);
+                    // Check if this looks like a type annotation vs an atom
+                    // Type annotations: :int, :string, :f64, etc. (common type names)
+                    // Atoms: :ok, :error, :pending, etc. (semantic values)
+                    
+                    // Look ahead to see if this matches common type patterns
+                    int pos = lexer->position + 1;
+                    int len = 0;
+                    while (pos < (int)strlen(lexer->source) && is_alnum(lexer->source[pos])) {
+                        pos++;
+                        len++;
+                    }
+                    
+                    char type_name[32];
+                    if (len < sizeof(type_name)) {
+                        strncpy(type_name, lexer->source + lexer->position + 1, len);
+                        type_name[len] = '\0';
+                        
+                        // Check if this is a known type name - if so, tokenize as colon + identifier
+                        if (strcmp(type_name, "int") == 0 || strcmp(type_name, "string") == 0 ||
+                            strcmp(type_name, "bool") == 0 || strcmp(type_name, "f32") == 0 ||
+                            strcmp(type_name, "f64") == 0 || strcmp(type_name, "char") == 0 ||
+                            strstr(type_name, "int") != NULL) { // covers i8, i16, i32, i64, u8, u16, u32, u64
+                            // This looks like a type annotation, not an atom
+                            token.type = TOKEN_COLON;
+                            value = zeno_strdup(":");
+                        } else {
+                            // This is an atom (:ok, :error, etc.)
+                            return read_atom(lexer);
+                        }
+                    } else {
+                        // Long identifier, probably an atom
+                        return read_atom(lexer);
+                    }
                 } else {
                     token.type = TOKEN_COLON;
                     value = zeno_strdup(":");
@@ -533,7 +777,7 @@ Token lexer_next_token(Lexer *lexer) {
             if (lexer->position + 1 < (int)strlen(lexer->source)) {
                 char next = lexer->source[lexer->position + 1];
                 if (next == '>') {
-                    token.type = TOKEN_ARROW;
+                    token.type = TOKEN_FAT_ARROW;
                     value = zeno_strdup("=>");
                     advance = 2;
                 } else if (next == '=') {
@@ -599,8 +843,13 @@ Token lexer_next_token(Lexer *lexer) {
                 token.type = TOKEN_LOGICAL_OR;
                 value = zeno_strdup("||");
                 advance = 2;
+            } else if (lexer->position + 1 < (int)strlen(lexer->source) &&
+                       lexer->source[lexer->position + 1] == '>') {
+                token.type = TOKEN_PIPE_FORWARD;
+                value = zeno_strdup("|>");
+                advance = 2;
             } else {
-                token.type = TOKEN_UNKNOWN;
+                token.type = TOKEN_PIPE;
                 value = zeno_strdup("|");
             }
             break;
@@ -612,7 +861,8 @@ Token lexer_next_token(Lexer *lexer) {
                 lexer->column += 2;
                 return read_interpolated_string(lexer);
             } else {
-                token.type = TOKEN_UNKNOWN;
+                // Standalone $ for macro variables
+                token.type = TOKEN_DOLLAR;
                 value = zeno_strdup("$");
             }
             break;

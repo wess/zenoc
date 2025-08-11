@@ -1,0 +1,11 @@
+owned struct LargeData {
+    buffer: string,
+    size: int
+}
+
+fn main() {
+    let data = Own.new("Hello, Own!");
+    let value = data.get();
+    let moved = move data;
+    let taken = moved.take();
+}

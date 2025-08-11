@@ -1,0 +1,223 @@
+// Pattern-Matching Macro Examples using Array and List
+
+// Simple type-dispatched macro
+@define print_value {
+    ($x:int) => {
+        printf("Integer: %d\n", $x)
+    }
+    
+    ($x:string) => {
+        printf("String: %s\n", $x)
+    }
+    
+    ($x:boolean) => {
+        printf("Boolean: %s\n", $x ? "true" : "false")
+    }
+    
+    ($x) => {
+        printf("Unknown type\n")
+    }
+}
+
+// Array creation macro with different patterns
+@define array {
+    () => {
+        Array::new()
+    }
+    
+    ($x:expr) => {
+        let arr = Array::new()
+        arr.push($x)
+        arr
+    }
+    
+    ($x:expr, $y:expr) => {
+        let arr = Array::new()
+        arr.push($x)
+        arr.push($y)
+        arr
+    }
+    
+    ($x:expr, $y:expr, $z:expr) => {
+        let arr = Array::new()
+        arr.push($x)
+        arr.push($y)
+        arr.push($z)
+        arr
+    }
+}
+
+// List creation macro with variadic support
+@define list {
+    () => {
+        List::new()
+    }
+    
+    ($x:expr) => {
+        let lst = List::new()
+        lst.add($x)
+        lst
+    }
+    
+    // Variadic version (simplified for now)
+    ($first:expr, $($rest:expr),*) => {
+        let lst = List::new()
+        lst.add($first)
+        // Would expand $rest in real implementation
+        lst
+    }
+}
+
+// Assert macro with different message types
+@define assert {
+    ($condition:expr) => {
+        if !($condition) {
+            panic("Assertion failed")
+        }
+    }
+    
+    ($condition:expr, $message:string) => {
+        if !($condition) {
+            panic($message)
+        }
+    }
+    
+    ($condition:expr, $fmt:string, $($args:expr),*) => {
+        if !($condition) {
+            // Would format string with args
+            panic($fmt)
+        }
+    }
+}
+
+// Region-based allocation macro
+@define region_array {
+    ($size:int) => {
+        region temp {
+            Array::with_capacity($size)
+        }
+    }
+    
+    ($name:ident, $size:int) => {
+        region $name {
+            Array::with_capacity($size)
+        }
+    }
+}
+
+// Async retry macro
+@define async_retry {
+    ($attempts:int, $body:block) => {
+        async {
+            for i in 0..$attempts {
+                match $body {
+                    :ok(result) => return result
+                    :error(e) => {
+                        if i == $attempts - 1 {
+                            return :error(e)
+                        }
+                        await delay(100 * i)
+                    }
+                }
+            }
+        }
+    }
+}
+
+// Safe indexing macro
+@define safe_index {
+    ($array:expr, $index:int) => {
+        if $index < $array.length() {
+            :ok($array[$index])
+        } else {
+            :error("Index out of bounds")
+        }
+    }
+    
+    ($array:expr, $index:int, $default:expr) => {
+        if $index < $array.length() {
+            $array[$index]
+        } else {
+            $default
+        }
+    }
+}
+
+// Memory management helper
+@define with_cleanup {
+    ($resource:expr, $body:block) => {
+        {
+            defer { cleanup($resource) }
+            $body
+        }
+    }
+}
+
+fn main() {
+    // Test type-dispatched printing
+    print_value!(42)
+    print_value!("hello")
+    print_value!(true)
+    
+    // Test array creation
+    let arr1 = array!()
+    let arr2 = array!(1)
+    let arr3 = array!(1, 2, 3)
+    
+    // Test list creation
+    let lst1 = list!()
+    let lst2 = list!(10)
+    
+    // Test assertions
+    assert!(true)
+    assert!(1 > 0, "Math is broken!")
+    
+    // Test safe indexing
+    let result = safe_index!(arr3, 1)
+    let value = safe_index!(arr3, 10, -1)
+    
+    // Test region allocation
+    let region_arr = region_array!(100)
+    
+    // Test resource cleanup
+    let data = Array::new()
+    with_cleanup!(data, {
+        data.push(1)
+        data.push(2)
+        data.push(3)
+    })
+    
+    return 0
+}
+
+// Advanced example: Generic swap macro
+@define swap {
+    ($a:ident, $b:ident) => {
+        {
+            let temp = $a
+            $a = $b
+            $b = temp
+        }
+    }
+}
+
+// Test function using macros
+fn test_macros() {
+    let mut x = 10
+    let mut y = 20
+    
+    print_value!(x)
+    print_value!(y)
+    
+    swap!(x, y)
+    
+    print_value!(x)  // Should print 20
+    print_value!(y)  // Should print 10
+    
+    let numbers = array!(1, 2, 3, 4, 5)
+    let first = safe_index!(numbers, 0, -1)
+    let last = safe_index!(numbers, 10, -1)
+    
+    assert!(first == 1)
+    assert!(last == -1)
+}

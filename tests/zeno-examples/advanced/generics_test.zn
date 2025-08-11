@@ -1,0 +1,22 @@
+// Test file for basic generics support
+
+// Generic function
+fn identity<T>(value: T):T {
+    value
+}
+
+// Generic struct
+struct Container<T> {
+    data: T
+}
+
+// Generic function with multiple parameters
+fn swap<T, U>(first: T, second: U):(U, T) {
+    (second, first)
+}
+
+fn main():int {
+    // For now, generics are parsed but not fully implemented
+    const message = "Generics parsing test";
+    return 0;
+}

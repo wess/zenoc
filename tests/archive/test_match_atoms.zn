@@ -1,0 +1,7 @@
+fn main():int {
+    match :ok {
+        :ok => { return 1; }
+        :error => { return 2; }
+        _ => { return 0; }
+    }
+}

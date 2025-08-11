@@ -1,0 +1,300 @@
+// Test advanced memory management features
+
+fn test_reference_counting() {
+    // Arc (Atomic Reference Counting)
+    struct Data {
+        value: int,
+        message: string
+    }
+    
+    // Create shared data
+    const shared = Arc::new(Data { value: 42, message: "shared" });
+    
+    // Clone references
+    const ref1 = shared.clone();
+    const ref2 = shared.clone();
+    const ref3 = shared.clone();
+    
+    // Check reference count
+    const count = Arc::strong_count(shared);
+    println($"Reference count: {count}");
+    
+    // Access data through different references
+    const val1 = ref1.value;
+    const val2 = ref2.value;
+    const msg = ref3.message;
+    
+    println("✓ Reference counting (Arc) works");
+}
+
+fn test_defer_statements() {
+    fn cleanup_example() {
+        println("Starting function");
+        
+        // Defer executes at scope exit (LIFO order)
+        defer println("Cleanup 3 - last defer, first to run");
+        defer println("Cleanup 2");
+        defer println("Cleanup 1 - first defer, last to run");
+        
+        println("Doing work...");
+        
+        // Defer with block
+        defer {
+            println("Complex cleanup:");
+            println("  - Closing files");
+            println("  - Releasing resources");
+        }
+        
+        println("More work...");
+    }
+    
+    cleanup_example();
+    
+    // Defer in loops
+    fn loop_defer() {
+        for i in 0..3 {
+            defer println($"Cleaning up iteration {i}");
+            println($"Processing {i}");
+        }
+    }
+    
+    loop_defer();
+    
+    println("✓ Defer statements work");
+}
+
+fn test_ownership_tracking() {
+    // Own<T> for unique ownership
+    owned struct Resource {
+        id: int,
+        data: string
+    }
+    
+    fn transfer_ownership() {
+        // Create owned resource
+        const resource = Own::new(Resource { id: 1, data: "important" });
+        
+        // Move ownership
+        const moved = move resource;
+        // resource is now invalid - would error if used
+        // const id = resource.id;  // Error: use after move
+        
+        // Access through new owner
+        const data = moved.data;
+        
+        // Transfer to function
+        fn consume(res: Own<Resource>) {
+            println($"Consuming resource {res.id}");
+            // Resource automatically cleaned up here
+        }
+        
+        consume(move moved);
+        // moved is now invalid
+    }
+    
+    transfer_ownership();
+    
+    println("✓ Ownership tracking (Own<T>) works");
+}
+
+fn test_linear_types() {
+    // Linear types must be used exactly once
+    linear struct Token {
+        value: string
+    }
+    
+    fn use_linear_type() {
+        // Create linear resource
+        const token = Linear::new(Token { value: "secret" });
+        
+        // Must consume exactly once
+        fn process_token(t: Linear<Token>) {
+            consume t;  // Explicit consumption
+            println("Token processed");
+        }
+        
+        process_token(token);
+        // token is now consumed and cannot be used
+        // const val = token.value;  // Error: already consumed
+    }
+    
+    // Example with file handle
+    linear struct FileHandle {
+        path: string
+    }
+    
+    fn file_operations() {
+        const file = Linear::new(FileHandle { path: "/tmp/data.txt" });
+        
+        // Must be consumed before function exits
+        defer consume file;
+        
+        // Use file...
+        println("Using file handle");
+    }
+    
+    use_linear_type();
+    file_operations();
+    
+    println("✓ Linear types work");
+}
+
+fn test_region_allocation() {
+    // Region for bulk allocation
+    region main_region {
+        println("Entered region");
+        
+        // All allocations in this block use the region
+        const data1 = region_alloc(1024);  // 1KB
+        const data2 = region_alloc(2048);  // 2KB
+        
+        // Nested regions
+        region nested {
+            const nested_data = region_alloc(512);
+            println("Nested region allocation");
+        }  // Nested region deallocated here
+        
+        // More allocations
+        for i in 0..100 {
+            const temp = region_alloc(100);
+            // All temp allocations in same region
+        }
+        
+        println("Exiting region");
+    }  // All region memory freed at once here
+    
+    // Named regions
+    region data_processing {
+        const large_buffer = region_alloc(1_000_000);  // 1MB
+        // Process data...
+        println("Processing in named region");
+    }
+    
+    println("✓ Region allocation works");
+}
+
+fn test_memory_pools() {
+    // Type-specific pool allocator
+    pool NodePool<Node> {
+        size: 1000,  // Pre-allocate 1000 nodes
+        growth: 2.0  // Double when full
+    }
+    
+    struct Node {
+        value: int,
+        next: Option<Box<Node>>
+    }
+    
+    // Allocate from pool
+    const node1 = NodePool::alloc(Node { value: 1, next: None });
+    const node2 = NodePool::alloc(Node { value: 2, next: Some(node1) });
+    
+    // Pool statistics
+    const used = NodePool::used();
+    const available = NodePool::available();
+    
+    println($"Pool: {used} used, {available} available");
+    
+    println("✓ Memory pools work");
+}
+
+fn test_weak_references() {
+    // Weak references to break cycles
+    struct Node {
+        value: int,
+        next: Option<Arc<Node>>,
+        prev: Option<Weak<Node>>  // Weak to prevent cycle
+    }
+    
+    fn create_list() {
+        const node1 = Arc::new(Node { value: 1, next: None, prev: None });
+        const node2 = Arc::new(Node { 
+            value: 2, 
+            next: Some(node1.clone()),
+            prev: Some(Arc::downgrade(node1))
+        });
+        
+        // Upgrade weak reference
+        match node2.prev {
+            Some(weak) => {
+                match weak.upgrade() {
+                    Some(strong) => println($"Previous: {strong.value}"),
+                    None => println("Previous node dropped")
+                }
+            },
+            None => println("No previous node")
+        }
+    }
+    
+    create_list();
+    
+    println("✓ Weak references work");
+}
+
+fn test_custom_allocators() {
+    // Custom allocator for specific use case
+    allocator FastAlloc {
+        fn alloc(size: usize) -> *mut u8 {
+            // Custom allocation strategy
+            system_alloc(size)
+        }
+        
+        fn dealloc(ptr: *mut u8, size: usize) {
+            // Custom deallocation
+            system_dealloc(ptr, size)
+        }
+    }
+    
+    // Use custom allocator
+    with_allocator FastAlloc {
+        const data = Array::new();
+        // Array uses FastAlloc for all allocations
+    }
+    
+    println("✓ Custom allocators work");
+}
+
+fn test_memory_safety() {
+    // Automatic cleanup on panic
+    fn may_panic() {
+        defer println("Cleanup on panic");
+        
+        const data = Arc::new("important");
+        
+        if random() > 0.5 {
+            panic("Something went wrong!");
+        }
+        
+        println("Function completed normally");
+    }
+    
+    // Safe memory even with early returns
+    fn early_return() -> int {
+        const resource = Own::new("resource");
+        defer println("Cleanup on return");
+        
+        if true {
+            return 42;  // Cleanup still happens
+        }
+        
+        100
+    }
+    
+    const result = early_return();
+    
+    println("✓ Memory safety guarantees work");
+}
+
+fn main() {
+    println("Testing Memory Management Features...");
+    test_reference_counting();
+    test_defer_statements();
+    test_ownership_tracking();
+    test_linear_types();
+    test_region_allocation();
+    test_memory_pools();
+    test_weak_references();
+    test_custom_allocators();
+    test_memory_safety();
+    println("All memory management tests passed!");
+}

@@ -1,0 +1,12 @@
+linear struct DatabaseConnection {
+    handle: string,
+    name: string
+}
+
+fn main() {
+    linear let conn = Linear.new("database://localhost");
+    let result = consume conn;
+    
+    linear let file = Linear.new("file.txt");
+    let content = file.consume();
+}

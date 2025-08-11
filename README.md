@@ -1,27 +1,145 @@
-# Zeno Programming Language
+# Zenoc Programming Language
 
-A modern superset of C with memory safety, simplified syntax, and zero-overhead abstractions.
+<div align="center">
+  <h3>A modern systems language that transpiles to C with automatic memory management</h3>
+  <p>
+    <a href="#features">Features</a> •
+    <a href="#quick-start">Quick Start</a> •
+    <a href="#documentation">Documentation</a> •
+    <a href="#examples">Examples</a> •
+    <a href="#contributing">Contributing</a>
+  </p>
+</div>
 
-## Features
+## ✨ Features
 
-- **Memory Safety**: Automatic memory management without garbage collection
-- **C Compatibility**: Seamless interop with existing C code
-- **Modern Syntax**: Clean, expressive syntax with type inference
-- **Zero Overhead**: Compiles to efficient C code
-- **Pattern Matching**: Rust/Elixir-style match expressions with atoms
-- **Guard Clauses**: Function overloading with type predicates
+### Core Language
+- 🚀 **Zero-Overhead Abstractions** - Compiles to efficient C code
+- 🛡️ **Memory Safety** - Automatic memory management without garbage collection
+- 🔧 **C Compatibility** - Seamless interop with existing C libraries
+- 📝 **Modern Syntax** - Clean, expressive syntax with type inference
+- 🔀 **Pipe Operator** - Elixir-style data transformation with `|>` 
+- 🎯 **Pattern Matching** - Powerful match expressions with atoms
+- 🔄 **Async/Await** - Built-in concurrency with state machines
 
-## Quick Start
+### Advanced Memory Management
+- **Arc** - Thread-safe reference counting
+- **Defer** - RAII-style automatic cleanup
+- **Own<T>** - Move semantics and ownership tracking
+- **Linear<T>** - Use-exactly-once semantics
+- **Regions** - Bulk allocation/deallocation
+
+### Developer Experience
+- 🧪 **Built-in Testing** - Jest/Vitest-style testing framework
+- 📦 **Module System** - TypeScript-style imports
+- 🔍 **Type Inference** - Smart type deduction
+- 💡 **Helpful Errors** - Clear error messages with suggestions
+- ⚡ **Fast Compilation** - Optimized transpiler
+
+## 🚀 Quick Start
+
+### Installation
+
+#### Option 1: Download Pre-built Binaries (Recommended)
+
+Download the latest release for your platform:
+
+- **macOS**: `zenoc-macos-x64.tar.gz` (Intel) or `zenoc-macos-arm64.tar.gz` (Apple Silicon)
+- **Linux**: `zenoc-linux-x64.tar.gz` (x86_64) or `zenoc-linux-arm64.tar.gz` (ARM64)
+- **Windows**: `zenoc-windows-x64.zip`
 
 ```bash
+# Extract and install (example for Linux/macOS)
+tar -xzf zenoc-linux-x64.tar.gz
+sudo mv zeno /usr/local/bin/
+```
+
+#### Option 2: Build from Source
+
+```bash
+# Clone the repository
+git clone https://github.com/yourusername/zenoc.git
+cd zenoc
+
 # Build the compiler
 make
 
-# Compile a Zeno file
-./build/zeno build examples/language_features/showcase.zn
+# Install (optional)
+sudo make install
+```
 
-# Run the compiled program
-./build/showcase
+#### VS Code Extension
+
+For the best development experience, install the VS Code extension:
+
+1. Download `zenoc-*.vsix` from the [latest release](../../releases/latest)
+2. In VS Code: `Ctrl+Shift+P` → "Extensions: Install from VSIX"
+3. Select the downloaded `.vsix` file
+
+### Your First Program
+
+Create `hello.zn`:
+```zenoc
+fn main() {
+    println("Hello, Zenoc!");
+}
+```
+
+Compile and run:
+```bash
+zeno build hello.zn
+./build/hello
+```
+
+### Pipe Operator Example
+
+Experience the power of functional data transformation:
+
+```zenoc
+fn double(x: int) -> int { x * 2 }
+fn add_ten(x: int) -> int { x + 10 }
+
+fn main() {
+    // Traditional nested calls: add_ten(double(5))
+    let result1 = 5 |> double |> add_ten;
+    println($"5 |> double |> add_ten = {result1}");  // 20
+    
+    // Data processing pipeline
+    "  hello world  "
+        |> trim
+        |> to_uppercase  
+        |> println;  // "HELLO WORLD"
+}
+```
+
+### Advanced Example
+```zenoc
+import { println } from "std/io";
+
+struct Point {
+    x: f64,
+    y: f64
+}
+
+extend Point {
+    fn new(x: f64, y: f64) -> Point {
+        Point { x, y }
+    }
+    
+    fn distance(self) -> f64 {
+        (self.x * self.x + self.y * self.y).sqrt()
+    }
+}
+
+fn main() {
+    const origin = Point::new(0.0, 0.0);
+    const point = Point::new(3.0, 4.0);
+    
+    const dist = point.distance();
+    println($"Distance from origin: {dist}");
+    
+    // Automatic memory management - no manual cleanup needed!
+}
 ```
 
 ## Project Structure

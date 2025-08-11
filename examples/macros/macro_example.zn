@@ -1,0 +1,125 @@
+// Advanced macro examples demonstrating C/C++-style preprocessing
+
+// Configuration macros
+@define BUFFER_SIZE 1024
+@define MAX_USERS 100
+@define DEBUG_ENABLED
+
+// Utility macros
+@define MIN(a, b) ((a) < (b) ? (a) : (b))
+@define MAX(a, b) ((a) > (b) ? (a) : (b))
+@define CLAMP(x, min, max) MIN(MAX(x, min), max)
+@define ARRAY_SIZE(arr) (sizeof(arr) / sizeof(arr[0]))
+
+// Conditional feature compilation
+@define FEATURE_LOGGING
+@define FEATURE_PROFILING
+
+@ifdef FEATURE_LOGGING
+    @define LOG_INFO(msg) printf("[INFO] %s\n", msg)
+    @define LOG_ERROR(msg) printf("[ERROR] %s\n", msg)
+@else
+    @define LOG_INFO(msg)
+    @define LOG_ERROR(msg)
+@endif
+
+@ifdef FEATURE_PROFILING
+    @define PROFILE_START() let start_time = get_time()
+    @define PROFILE_END(name) printf("Profile %s: %d ms\n", name, get_time() - start_time)
+@else
+    @define PROFILE_START()
+    @define PROFILE_END(name)
+@endif
+
+// Memory allocation macros
+@define SAFE_MALLOC(size) safe_malloc_wrapper(size, __FILE__, __LINE__)
+@define SAFE_FREE(ptr) safe_free_wrapper(ptr)
+
+// Assert-like macro
+@ifdef DEBUG_ENABLED
+    @define ASSERT(condition, msg) if (!(condition)) { printf("ASSERT FAILED: %s at %s:%d\n", msg, __FILE__, __LINE__); exit(1); }
+@else
+    @define ASSERT(condition, msg)
+@endif
+
+// API version compatibility
+@define API_VERSION 2
+
+@if API_VERSION >= 2
+    @define NEW_API_AVAILABLE
+@endif
+
+fn safe_malloc_wrapper(size: int, file: string, line: int) {
+    LOG_INFO("Allocating memory")
+    // Implementation would go here
+    return malloc(size)
+}
+
+fn safe_free_wrapper(ptr: *void) {
+    LOG_INFO("Freeing memory")
+    // Implementation would go here
+    free(ptr)
+}
+
+fn process_data(data: *int, size: int) {
+    PROFILE_START()
+    
+    ASSERT(data != null, "Data pointer is null")
+    ASSERT(size > 0, "Size must be positive")
+    
+    // Clamp size to reasonable bounds
+    let safe_size = CLAMP(size, 1, BUFFER_SIZE)
+    
+    // Process data
+    for i in 0..safe_size {
+        data[i] = data[i] * 2
+    }
+    
+    LOG_INFO("Data processing complete")
+    PROFILE_END("process_data")
+}
+
+@ifdef NEW_API_AVAILABLE
+fn new_api_function() {
+    LOG_INFO("Using new API features")
+    return 0
+}
+@endif
+
+fn main() {
+    LOG_INFO("Application starting")
+    
+    let buffer_size = BUFFER_SIZE
+    let max_users = MAX_USERS
+    
+    // Test utility macros
+    let a = 5
+    let b = 10
+    let min_val = MIN(a, b)
+    let max_val = MAX(a, b)
+    
+    // Test memory allocation
+    let data = SAFE_MALLOC(buffer_size * sizeof(int))
+    
+    // Process some data
+    process_data(data, 10)
+    
+    @ifdef NEW_API_AVAILABLE
+        new_api_function()
+    @endif
+    
+    SAFE_FREE(data)
+    LOG_INFO("Application terminating")
+    
+    return 0
+}
+
+// Conditional compilation based on build configuration
+@ifdef PRODUCTION
+    // Production-only code
+    @undef DEBUG_ENABLED
+    @define OPTIMIZE_LEVEL 3
+@else
+    // Development/debug code
+    @define OPTIMIZE_LEVEL 0
+@endif

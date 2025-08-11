@@ -1,0 +1,80 @@
+// Example Jest/Vitest-style test for Zeno
+
+// Helper functions to test
+fn add(a: int, b: int): int {
+    return a + b;
+}
+
+fn multiply(a: int, b: int): int {
+    return a * b;
+}
+
+fn divide(a: f64, b: f64): f64 {
+    return a / b;
+}
+
+fn is_even(n: int): bool {
+    return n % 2 == 0;
+}
+
+// Test suite using Jest/Vitest syntax
+describe("Math Operations", () => {
+    
+    beforeEach(() => {
+        // Setup code that runs before each test
+        println("Setting up test...");
+    });
+    
+    afterEach(() => {
+        // Cleanup code that runs after each test
+        println("Cleaning up test...");
+    });
+    
+    it("should add two numbers correctly", () => {
+        let result = add(2, 3);
+        expect(result).toBe(5);
+        
+        let negative_result = add(-1, 1);
+        expect(negative_result).toBe(0);
+    });
+    
+    it("should multiply two numbers correctly", () => {
+        let result = multiply(4, 5);
+        expect(result).toEqual(20);
+        
+        let zero_result = multiply(0, 100);
+        expect(zero_result).toBe(0);
+    });
+    
+    it("should divide two numbers correctly", () => {
+        let result = divide(10.0, 2.0);
+        expect(result).toBe(5.0);
+    });
+    
+    it("should check if number is even", () => {
+        expect(is_even(4)).toBeTruthy();
+        expect(is_even(3)).toBeFalsy();
+    });
+    
+    skip.it("should handle division by zero", () => {
+        // This test is skipped
+        let result = divide(5.0, 0.0);
+        expect(result).toBeNull();
+    });
+});
+
+describe("Edge Cases", () => {
+    
+    it("should handle large numbers", () => {
+        let result = add(1000000, 2000000);
+        expect(result).toBe(3000000);
+    });
+    
+    it("should handle negative numbers", () => {
+        let result = multiply(-5, -3);
+        expect(result).toBe(15);
+        
+        let negative_result = multiply(-5, 3);
+        expect(negative_result).toBe(-15);
+    });
+});

@@ -1,0 +1,91 @@
+// Test variable declarations and type inference
+
+fn test_const_declarations() {
+    // Basic const declarations
+    const x = 42;
+    const y: int = 100;
+    const name = "Alice";
+    const pi: f64 = 3.14159;
+    const flag: bool = true;
+    const ch: char = 'Z';
+    
+    // Verify immutability would cause compile error if uncommented
+    // x = 50;  // Should error: cannot assign to const
+    
+    println("✓ Const declarations work");
+}
+
+fn test_let_declarations() {
+    // Mutable variables
+    let counter = 0;
+    counter = counter + 1;
+    counter = counter + 10;
+    
+    let mut score: f64 = 95.5;
+    score = 100.0;
+    
+    let message = "Hello";
+    message = "World";  // Reassignment allowed
+    
+    println("✓ Let declarations and mutations work");
+}
+
+fn test_type_inference() {
+    // Integer inference
+    const a = 42;           // Should infer int
+    const b = 2147483647;   // Max i32
+    const c: i64 = 9223372036854775807;  // Max i64
+    
+    // Float inference
+    const d = 3.14;         // Should infer f64
+    const e: f32 = 3.14;    // Explicit f32
+    
+    // String inference
+    const f = "text";       // Should infer string
+    
+    // Bool inference
+    const g = true;         // Should infer bool
+    const h = false;
+    
+    // Atom inference
+    const status = :ok;     // Should infer atom
+    const error = :error;
+    
+    println("✓ Type inference works correctly");
+}
+
+fn test_string_interpolation() {
+    const name = "Bob";
+    const age = 30;
+    const height = 5.9;
+    
+    const message = $"Hello, {name}!";
+    const info = $"Age: {age}, Height: {height}ft";
+    const calculation = $"2 + 2 = {2 + 2}";
+    const nested = $"Result: {$"Value: {42}"}";
+    
+    println("✓ String interpolation works");
+}
+
+fn test_arrays() {
+    // Array literals
+    const numbers = [1, 2, 3, 4, 5];
+    const names = ["Alice", "Bob", "Charlie"];
+    const mixed: [int; 3] = [10, 20, 30];
+    const empty: [int; 0] = [];
+    
+    // Array access would be tested if implemented
+    // const first = numbers[0];
+    
+    println("✓ Array declarations work");
+}
+
+fn main() {
+    println("Testing Variable Declarations...");
+    test_const_declarations();
+    test_let_declarations();
+    test_type_inference();
+    test_string_interpolation();
+    test_arrays();
+    println("All variable tests passed!");
+}

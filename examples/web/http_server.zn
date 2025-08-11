@@ -1,0 +1,334 @@
+// Simple HTTP Web Server
+import { println, eprintln } from "std/io";
+import { Socket, TcpListener } from "std/net";
+import { HashMap } from "std/collections";
+import { spawn, sleep } from "std/async";
+import { String } from "std/string";
+
+const DEFAULT_PORT: int = 3000;
+const MAX_CONNECTIONS: int = 50;
+const BUFFER_SIZE: int = 4096;
+
+// HTTP Request structure
+struct HttpRequest {
+    method: string,
+    path: string,
+    version: string,
+    headers: HashMap<string, string>,
+    body: string
+}
+
+// HTTP Response structure  
+struct HttpResponse {
+    status_code: int,
+    status_text: string,
+    headers: HashMap<string, string>,
+    body: string
+}
+
+extend HttpResponse {
+    fn new(status_code: int, body: string) -> HttpResponse {
+        let mut headers = HashMap::new();
+        headers.insert("Content-Type", "text/html; charset=utf-8");
+        headers.insert("Content-Length", $"{body.len()}");
+        headers.insert("Connection", "close");
+        
+        const status_text = match status_code {
+            200 => "OK",
+            404 => "Not Found",
+            500 => "Internal Server Error",
+            _ => "Unknown"
+        };
+        
+        HttpResponse {
+            status_code,
+            status_text,
+            headers,
+            body
+        }
+    }
+    
+    fn to_string(self) -> string {
+        let mut response = $"HTTP/1.1 {self.status_code} {self.status_text}\r\n";
+        
+        for (key, value) in self.headers {
+            response = $"{response}{key}: {value}\r\n";
+        }
+        
+        response = $"{response}\r\n{self.body}";
+        response
+    }
+}
+
+// Route handler function type
+type RouteHandler = fn(HttpRequest) -> HttpResponse;
+
+// Web server structure
+struct WebServer {
+    port: int,
+    routes: HashMap<string, RouteHandler>,
+    running: bool
+}
+
+extend WebServer {
+    fn new(port: int) -> WebServer {
+        WebServer {
+            port,
+            routes: HashMap::new(),
+            running: false
+        }
+    }
+    
+    fn route(mut self, path: string, handler: RouteHandler) {
+        self.routes.insert(path, handler);
+        println($"Registered route: {path}");
+    }
+    
+    async fn start(mut self) {
+        self.running = true;
+        println($"Starting web server on port {self.port}...");
+        
+        const listener = match TcpListener::bind($"0.0.0.0:{self.port}") {
+            Ok(l) => l,
+            Err(error) => {
+                eprintln($"Failed to bind to port {self.port}: {error}");
+                return;
+            }
+        };
+        
+        println($"Server listening on http://localhost:{self.port}");
+        println("Available routes:");
+        for (path, _) in self.routes {
+            println($"  http://localhost:{self.port}{path}");
+        }
+        
+        let connection_count = 0;
+        
+        while self.running {
+            match listener.accept().await {
+                Ok((client, addr)) => {
+                    connection_count = connection_count + 1;
+                    println($"Connection #{connection_count} from {addr}");
+                    
+                    // Clone routes for the task
+                    const routes_copy = self.routes.clone();
+                    
+                    spawn(async move {
+                        self.handle_request(client, connection_count, routes_copy).await;
+                    });
+                },
+                Err(error) => {
+                    eprintln($"Failed to accept connection: {error}");
+                    sleep(100).await;
+                }
+            }
+        }
+    }
+    
+    async fn handle_request(self, mut client: Socket, conn_id: int, 
+                           routes: HashMap<string, RouteHandler>) {
+        defer client.close();
+        
+        // Read request
+        let buffer = Array::with_capacity(BUFFER_SIZE);
+        buffer.resize(BUFFER_SIZE, 0u8);
+        
+        const bytes_read = match client.read(buffer.as_mut_slice()) {
+            Ok(n) => n,
+            Err(error) => {
+                eprintln($"Failed to read from connection #{conn_id}: {error}");
+                return;
+            }
+        };
+        
+        if bytes_read == 0 {
+            return;
+        }
+        
+        const request_text = String::from_utf8_lossy(&buffer[0..bytes_read]);
+        
+        // Parse request
+        const request = match self.parse_request(request_text) {
+            Ok(req) => req,
+            Err(error) => {
+                eprintln($"Failed to parse request: {error}");
+                const error_response = HttpResponse::new(400, 
+                    "<h1>400 Bad Request</h1><p>Invalid HTTP request</p>");
+                client.write(error_response.to_string().as_bytes());
+                return;
+            }
+        };
+        
+        println($"Connection #{conn_id}: {request.method} {request.path}");
+        
+        // Handle request
+        const response = if let Some(handler) = routes.get(&request.path) {
+            handler(request)
+        } else {
+            self.handle_404(request)
+        };
+        
+        // Send response
+        match client.write(response.to_string().as_bytes()) {
+            Ok(_) => {
+                println($"Connection #{conn_id}: {response.status_code} response sent");
+            },
+            Err(error) => {
+                eprintln($"Failed to send response to #{conn_id}: {error}");
+            }
+        }
+    }
+    
+    fn parse_request(self, text: string) -> Result<HttpRequest, string> {
+        const lines: Array<string> = text.split("\r\n").collect();
+        
+        if lines.is_empty() {
+            return Err("Empty request");
+        }
+        
+        // Parse request line
+        const request_line = lines[0];
+        const parts: Array<string> = request_line.split(" ").collect();
+        
+        if parts.len() != 3 {
+            return Err("Invalid request line");
+        }
+        
+        const method = parts[0];
+        const path = parts[1];
+        const version = parts[2];
+        
+        // Parse headers
+        let headers = HashMap::new();
+        let i = 1;
+        
+        while i < lines.len() && !lines[i].is_empty() {
+            if let Some(colon_pos) = lines[i].find(':') {
+                const key = lines[i][0..colon_pos].trim();
+                const value = lines[i][colon_pos + 1..].trim();
+                headers.insert(key, value);
+            }
+            i = i + 1;
+        }
+        
+        // Parse body (after empty line)
+        let body = "";
+        if i + 1 < lines.len() {
+            body = lines[i + 1..].join("\r\n");
+        }
+        
+        Ok(HttpRequest { method, path, version, headers, body })
+    }
+    
+    fn handle_404(self, request: HttpRequest) -> HttpResponse {
+        const body = $"
+        <!DOCTYPE html>
+        <html>
+        <head>
+            <title>404 Not Found</title>
+            <style>
+                body {{ font-family: Arial, sans-serif; text-align: center; margin-top: 100px; }}
+                h1 {{ color: #d32f2f; }}
+            </style>
+        </head>
+        <body>
+            <h1>404 - Page Not Found</h1>
+            <p>The requested path <strong>{request.path}</strong> was not found on this server.</p>
+            <p><a href=\"/\">Go to homepage</a></p>
+        </body>
+        </html>";
+        
+        HttpResponse::new(404, body)
+    }
+}
+
+// Route handlers
+fn home_handler(request: HttpRequest) -> HttpResponse {
+    const body = "
+    <!DOCTYPE html>
+    <html>
+    <head>
+        <title>Zenoc Web Server</title>
+        <style>
+            body { font-family: Arial, sans-serif; max-width: 800px; margin: 0 auto; padding: 20px; }
+            h1 { color: #2196F3; }
+            .feature { background: #f5f5f5; padding: 15px; margin: 10px 0; border-radius: 5px; }
+        </style>
+    </head>
+    <body>
+        <h1>🚀 Welcome to Zenoc Web Server!</h1>
+        <p>This is a simple HTTP server written in Zenoc, demonstrating:</p>
+        
+        <div class=\"feature\">
+            <h3>✨ Modern Language Features</h3>
+            <p>Async/await, pattern matching, memory safety</p>
+        </div>
+        
+        <div class=\"feature\">
+            <h3>🔧 Zero-Config Networking</h3>
+            <p>Built-in HTTP server with routing</p>
+        </div>
+        
+        <div class=\"feature\">
+            <h3>🛡️ Memory Safety</h3>
+            <p>Automatic cleanup with defer statements</p>
+        </div>
+        
+        <h2>Available Endpoints:</h2>
+        <ul>
+            <li><a href=\"/\">/ - This homepage</a></li>
+            <li><a href=\"/api/status\">/api/status - Server status JSON</a></li>
+            <li><a href=\"/api/time\">/api/time - Current time</a></li>
+        </ul>
+    </body>
+    </html>";
+    
+    HttpResponse::new(200, body)
+}
+
+fn status_handler(request: HttpRequest) -> HttpResponse {
+    let mut response = HttpResponse::new(200, "
+    {
+        \"status\": \"ok\",
+        \"server\": \"Zenoc HTTP Server\",
+        \"version\": \"0.0.1\",
+        \"uptime\": \"TODO: implement uptime\",
+        \"memory_usage\": \"TODO: implement memory stats\"
+    }");
+    
+    response.headers.insert("Content-Type", "application/json");
+    response
+}
+
+fn time_handler(request: HttpRequest) -> HttpResponse {
+    // TODO: Get current time from system
+    const current_time = "2024-01-01T12:00:00Z"; // Placeholder
+    
+    let mut response = HttpResponse::new(200, $"
+    {{
+        \"current_time\": \"{current_time}\",
+        \"timezone\": \"UTC\",
+        \"timestamp\": 1704110400
+    }}");
+    
+    response.headers.insert("Content-Type", "application/json");
+    response
+}
+
+fn main() {
+    println("Zenoc HTTP Web Server");
+    println("====================");
+    
+    let mut server = WebServer::new(DEFAULT_PORT);
+    
+    // Register routes
+    server.route("/", home_handler);
+    server.route("/api/status", status_handler);
+    server.route("/api/time", time_handler);
+    
+    println("");
+    println("Starting server...");
+    
+    // Start server (blocks)
+    server.start().await;
+}

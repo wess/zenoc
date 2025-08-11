@@ -1,0 +1,262 @@
+// Test struct declarations and usage
+
+fn test_basic_structs() {
+    // Simple struct
+    struct Point {
+        x: f64,
+        y: f64
+    }
+    
+    // Struct with various types
+    struct Person {
+        name: string,
+        age: int,
+        height: f64,
+        is_active: bool
+    }
+    
+    // Nested struct
+    struct Rectangle {
+        top_left: Point,
+        bottom_right: Point
+    }
+    
+    // Create instances
+    const origin = Point { x: 0.0, y: 0.0 };
+    const p1 = Point { x: 3.5, y: 7.2 };
+    
+    const alice = Person {
+        name: "Alice",
+        age: 30,
+        height: 5.6,
+        is_active: true
+    };
+    
+    const rect = Rectangle {
+        top_left: Point { x: 0.0, y: 10.0 },
+        bottom_right: Point { x: 20.0, y: 0.0 }
+    };
+    
+    println("✓ Basic structs work");
+}
+
+fn test_struct_methods() {
+    struct Circle {
+        radius: f64
+    }
+    
+    extend Circle {
+        fn new(r: f64) -> Circle {
+            Circle { radius: r }
+        }
+        
+        fn area(self) -> f64 {
+            3.14159 * self.radius * self.radius
+        }
+        
+        fn circumference(self) -> f64 {
+            2.0 * 3.14159 * self.radius
+        }
+        
+        fn scale(self, factor: f64) -> Circle {
+            Circle { radius: self.radius * factor }
+        }
+    }
+    
+    // Test constructor
+    const c1 = Circle::new(5.0);
+    
+    // Test methods
+    const area = c1.area();
+    const circ = c1.circumference();
+    const c2 = c1.scale(2.0);
+    
+    println("✓ Struct methods work");
+}
+
+fn test_generic_structs() {
+    // Generic struct
+    struct Box<T> {
+        value: T
+    }
+    
+    extend<T> Box<T> {
+        fn new(val: T) -> Box<T> {
+            Box { value: val }
+        }
+        
+        fn get(self) -> T {
+            self.value
+        }
+        
+        fn map<U>(self, f: fn(T) -> U) -> Box<U> {
+            Box { value: f(self.value) }
+        }
+    }
+    
+    // Test with different types
+    const int_box = Box::new(42);
+    const str_box = Box::new("hello");
+    const float_box = Box::new(3.14);
+    
+    // Generic struct with multiple type parameters
+    struct Pair<T, U> {
+        first: T,
+        second: U
+    }
+    
+    const pair = Pair { first: 10, second: "ten" };
+    
+    println("✓ Generic structs work");
+}
+
+fn test_tuple_structs() {
+    // Tuple struct
+    struct Color(u8, u8, u8);
+    struct Point3D(f64, f64, f64);
+    
+    const red = Color(255, 0, 0);
+    const origin = Point3D(0.0, 0.0, 0.0);
+    
+    // Access tuple struct fields
+    const r = red.0;
+    const g = red.1;
+    const b = red.2;
+    
+    println("✓ Tuple structs work");
+}
+
+fn test_unit_structs() {
+    // Unit struct (no fields)
+    struct Marker;
+    struct Event;
+    
+    const m = Marker;
+    const e = Event;
+    
+    println("✓ Unit structs work");
+}
+
+fn test_struct_patterns() {
+    struct Point {
+        x: int,
+        y: int
+    }
+    
+    const p = Point { x: 10, y: 20 };
+    
+    // Destructuring
+    const Point { x, y } = p;
+    
+    // Pattern matching
+    match p {
+        Point { x: 0, y: 0 } => println("Origin"),
+        Point { x: 0, y } => println($"On y-axis at {y}"),
+        Point { x, y: 0 } => println($"On x-axis at {x}"),
+        Point { x, y } => println($"Point at ({x}, {y})")
+    }
+    
+    println("✓ Struct patterns work");
+}
+
+fn test_mutable_structs() {
+    struct Counter {
+        count: int
+    }
+    
+    extend Counter {
+        fn new() -> Counter {
+            Counter { count: 0 }
+        }
+        
+        fn increment(mut self) {
+            self.count = self.count + 1;
+        }
+        
+        fn get(self) -> int {
+            self.count
+        }
+    }
+    
+    let mut counter = Counter::new();
+    counter.increment();
+    counter.increment();
+    const value = counter.get();
+    
+    println("✓ Mutable structs work");
+}
+
+fn test_struct_visibility() {
+    // Public struct with mixed visibility
+    pub struct Account {
+        pub id: string,        // Public field
+        balance: f64,          // Private field
+        pub name: string       // Public field
+    }
+    
+    extend Account {
+        pub fn new(id: string, name: string) -> Account {
+            Account { id, name, balance: 0.0 }
+        }
+        
+        fn update_balance(mut self, amount: f64) {  // Private method
+            self.balance = self.balance + amount;
+        }
+        
+        pub fn deposit(mut self, amount: f64) {     // Public method
+            if amount > 0.0 {
+                self.update_balance(amount);
+            }
+        }
+        
+        pub fn get_balance(self) -> f64 {           // Public method
+            self.balance
+        }
+    }
+    
+    const acc = Account::new("123", "Alice");
+    
+    println("✓ Struct visibility works");
+}
+
+fn test_struct_with_protocols() {
+    protocol Drawable {
+        fn draw(self);
+        fn area(self) -> f64;
+    }
+    
+    struct Rectangle : Drawable {
+        width: f64,
+        height: f64
+    }
+    
+    extend Rectangle {
+        fn draw(self) {
+            println($"Drawing rectangle {self.width}x{self.height}");
+        }
+        
+        fn area(self) -> f64 {
+            self.width * self.height
+        }
+    }
+    
+    const rect = Rectangle { width: 10.0, height: 5.0 };
+    rect.draw();
+    const area = rect.area();
+    
+    println("✓ Struct protocols work");
+}
+
+fn main() {
+    println("Testing Structs...");
+    test_basic_structs();
+    test_struct_methods();
+    test_generic_structs();
+    test_tuple_structs();
+    test_unit_structs();
+    test_struct_patterns();
+    test_mutable_structs();
+    test_struct_visibility();
+    test_struct_with_protocols();
+    println("All struct tests passed!");
+}

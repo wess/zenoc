@@ -1,0 +1,6 @@
+// Debug union type
+type SimpleUnion = int | string;
+
+fn main():int {
+    return 0;
+}

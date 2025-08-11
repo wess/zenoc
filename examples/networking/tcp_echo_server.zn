@@ -1,0 +1,171 @@
+// TCP Echo Server - Demonstrates networking and concurrency
+import { println, eprintln } from "std/io";
+import { Socket, bind, listen, accept } from "std/net";
+import { spawn, sleep } from "std/async";
+
+const PORT: int = 8080;
+const MAX_CLIENTS: int = 100;
+const BUFFER_SIZE: int = 1024;
+
+struct EchoServer {
+    port: int,
+    max_clients: int,
+    running: bool
+}
+
+extend EchoServer {
+    fn new(port: int, max_clients: int) -> EchoServer {
+        EchoServer {
+            port,
+            max_clients,
+            running: false
+        }
+    }
+    
+    async fn start(mut self) {
+        self.running = true;
+        println($"Starting echo server on port {self.port}...");
+        
+        // Create and bind socket
+        const server = match Socket::tcp() {
+            Ok(socket) => socket,
+            Err(error) => {
+                eprintln($"Failed to create socket: {error}");
+                return;
+            }
+        };
+        
+        // Set socket options
+        server.set_reuse_addr(true);
+        
+        // Bind to address
+        match server.bind("0.0.0.0", self.port) {
+            Ok(_) => println($"Server bound to 0.0.0.0:{self.port}"),
+            Err(error) => {
+                eprintln($"Failed to bind socket: {error}");
+                return;
+            }
+        }
+        
+        // Start listening
+        match server.listen(self.max_clients) {
+            Ok(_) => println("Server listening for connections"),
+            Err(error) => {
+                eprintln($"Failed to listen: {error}");
+                return;
+            }
+        }
+        
+        let client_count = 0;
+        
+        // Accept connections
+        while self.running {
+            match server.accept() {
+                Ok((client, addr)) => {
+                    client_count = client_count + 1;
+                    println($"Client #{client_count} connected from {addr}");
+                    
+                    // Handle client in separate task
+                    spawn(async move {
+                        self.handle_client(client, client_count).await;
+                    });
+                },
+                Err(error) => {
+                    eprintln($"Failed to accept connection: {error}");
+                    sleep(1000).await; // Wait before retrying
+                }
+            }
+        }
+        
+        server.close();
+        println("Echo server stopped");
+    }
+    
+    async fn handle_client(self, mut client: Socket, client_id: int) {
+        println($"Handling client #{client_id}");
+        
+        let buffer = Array::with_capacity(BUFFER_SIZE);
+        buffer.resize(BUFFER_SIZE, 0u8);
+        
+        defer {
+            client.close();
+            println($"Client #{client_id} disconnected");
+        }
+        
+        while self.running {
+            match client.read(buffer.as_mut_slice()) {
+                Ok(bytes_read) => {
+                    if bytes_read == 0 {
+                        // Client closed connection
+                        break;
+                    }
+                    
+                    // Echo the data back
+                    const data = buffer[0..bytes_read];
+                    const message = String::from_utf8_lossy(data);
+                    println($"Client #{client_id}: {message.trim()}");
+                    
+                    match client.write(data) {
+                        Ok(_) => {
+                            // Successfully echoed
+                        },
+                        Err(error) => {
+                            eprintln($"Failed to write to client #{client_id}: {error}");
+                            break;
+                        }
+                    }
+                },
+                Err(error) => {
+                    eprintln($"Failed to read from client #{client_id}: {error}");
+                    break;
+                }
+            }
+        }
+    }
+    
+    fn stop(mut self) {
+        self.running = false;
+        println("Shutting down server...");
+    }
+}
+
+// Signal handler for graceful shutdown
+static mut SERVER: Option<EchoServer> = None;
+
+fn handle_sigint(signal: int) {
+    println("\nReceived interrupt signal, shutting down gracefully...");
+    
+    unsafe {
+        if let Some(mut server) = SERVER.take() {
+            server.stop();
+        }
+    }
+    
+    exit(0);
+}
+
+fn main() {
+    println("TCP Echo Server");
+    println("===============");
+    println("This server echoes back any data sent to it.");
+    println($"Listening on port {PORT}");
+    println("Press Ctrl+C to stop the server");
+    println("");
+    
+    // Set up signal handler
+    signal(SIGINT, handle_sigint);
+    
+    // Create and start server
+    let server = EchoServer::new(PORT, MAX_CLIENTS);
+    
+    unsafe {
+        SERVER = Some(server);
+    }
+    
+    // Start the server (this blocks)
+    unsafe {
+        if let Some(mut s) = SERVER.as_mut() {
+            s.start().await;
+        }
+    }
+}

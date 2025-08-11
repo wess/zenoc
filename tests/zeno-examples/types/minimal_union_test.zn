@@ -1,0 +1,5 @@
+type Test = int | string;
+
+fn main():int {
+    return 0;
+}

@@ -1,0 +1,9 @@
+fn main():int {
+    let a = 10;
+    let b = 20;
+    if a < b {
+        let x = 1;
+        return x;
+    }
+    return 0;
+}

@@ -1,0 +1,303 @@
+// File Watcher - Monitors file changes and executes commands
+import { println, eprintln } from "std/io";
+import { Path, watch, metadata } from "std/fs";
+import { Command } from "std/process";
+import { sleep, spawn } from "std/async";
+import { HashMap } from "std/collections";
+
+struct FileWatcher {
+    paths: Array<string>,
+    commands: Array<string>,
+    debounce_ms: int,
+    recursive: bool,
+    running: bool
+}
+
+extend FileWatcher {
+    fn new() -> FileWatcher {
+        FileWatcher {
+            paths: Array::new(),
+            commands: Array::new(),
+            debounce_ms: 500,
+            recursive: true,
+            running: false
+        }
+    }
+    
+    fn add_path(mut self, path: string) {
+        self.paths.push(path);
+    }
+    
+    fn add_command(mut self, command: string) {
+        self.commands.push(command);
+    }
+    
+    fn set_debounce(mut self, ms: int) {
+        self.debounce_ms = ms;
+    }
+    
+    async fn start(mut self) {
+        if self.paths.is_empty() {
+            eprintln("No paths to watch. Use add_path() to add directories/files.");
+            return;
+        }
+        
+        if self.commands.is_empty() {
+            eprintln("No commands to run. Use add_command() to add commands.");
+            return;
+        }
+        
+        self.running = true;
+        println("File Watcher Started");
+        println("===================");
+        
+        for path in self.paths {
+            println($"Watching: {path}");
+        }
+        
+        for cmd in self.commands {
+            println($"Command: {cmd}");
+        }
+        
+        println($"Debounce: {self.debounce_ms}ms");
+        println("Press Ctrl+C to stop\n");
+        
+        let last_change_time = HashMap::new();
+        
+        // Start watching each path
+        let watchers = Array::new();
+        
+        for path in self.paths {
+            const watcher = spawn(async move {
+                self.watch_path(path, &mut last_change_time).await;
+            });
+            watchers.push(watcher);
+        }
+        
+        // Wait for all watchers
+        for watcher in watchers {
+            watcher.await;
+        }
+    }
+    
+    async fn watch_path(self, path: string, last_change: &mut HashMap<string, i64>) {
+        println($"Starting to watch: {path}");
+        
+        while self.running {
+            match watch(path, self.recursive) {
+                Ok(events) => {
+                    for event in events {
+                        self.handle_file_event(event, last_change).await;
+                    }
+                },
+                Err(error) => {
+                    eprintln($"Watch error for {path}: {error}");
+                    sleep(1000).await; // Wait before retrying
+                }
+            }
+        }
+    }
+    
+    async fn handle_file_event(self, event: FileEvent, 
+                              last_change: &mut HashMap<string, i64>) {
+        const file_path = event.path;
+        const event_time = current_time_ms();
+        
+        // Check if this is within debounce period
+        if let Some(&last_time) = last_change.get(&file_path) {
+            if event_time - last_time < self.debounce_ms as i64 {
+                return; // Skip this event
+            }
+        }
+        
+        last_change.insert(file_path.clone(), event_time);
+        
+        match event.kind {
+            FileEventKind::Created => {
+                println($"📁 Created: {file_path}");
+            },
+            FileEventKind::Modified => {
+                println($"✏️  Modified: {file_path}");
+            },
+            FileEventKind::Deleted => {
+                println($"🗑️  Deleted: {file_path}");
+            },
+            FileEventKind::Renamed(old_path) => {
+                println($"📝 Renamed: {old_path} -> {file_path}");
+            }
+        }
+        
+        // Execute commands after debounce delay
+        sleep(self.debounce_ms).await;
+        
+        // Check if there was another event during debounce
+        if let Some(&latest_time) = last_change.get(&file_path) {
+            if latest_time > event_time {
+                return; // A newer event occurred, skip execution
+            }
+        }
+        
+        self.execute_commands(&file_path).await;
+    }
+    
+    async fn execute_commands(self, changed_file: &string) {
+        println($"🔄 Executing commands for: {changed_file}");
+        
+        for cmd in self.commands {
+            // Replace placeholders in command
+            const expanded_cmd = cmd
+                .replace("{file}", changed_file)
+                .replace("{name}", Path::new(changed_file).file_name().unwrap_or(""))
+                .replace("{dir}", Path::new(changed_file).parent().unwrap_or("."));
+            
+            println($"  $ {expanded_cmd}");
+            
+            match Command::new("sh")
+                .arg("-c")
+                .arg(&expanded_cmd)
+                .spawn() {
+                    Ok(mut child) => {
+                        match child.wait().await {
+                            Ok(status) => {
+                                if status.success() {
+                                    println("    ✅ Command completed successfully");
+                                } else {
+                                    println($"    ❌ Command failed with exit code: {status.code().unwrap_or(-1)}");
+                                }
+                            },
+                            Err(error) => {
+                                eprintln($"    ❌ Command execution error: {error}");
+                            }
+                        }
+                    },
+                    Err(error) => {
+                        eprintln($"    ❌ Failed to spawn command: {error}");
+                    }
+                }
+        }
+        
+        println("");
+    }
+    
+    fn stop(mut self) {
+        self.running = false;
+        println("Stopping file watcher...");
+    }
+}
+
+// File system event types
+enum FileEventKind {
+    Created,
+    Modified,
+    Deleted,
+    Renamed(string)
+}
+
+struct FileEvent {
+    path: string,
+    kind: FileEventKind
+}
+
+// Get current time in milliseconds
+fn current_time_ms() -> i64 {
+    // TODO: Implement actual time function
+    1704110400000  // Placeholder
+}
+
+fn print_help() {
+    println("File Watcher - Monitor file changes and execute commands");
+    println("");
+    println("USAGE:");
+    println("    file_watcher [OPTIONS] <paths...> -- <commands...>");
+    println("");
+    println("EXAMPLES:");
+    println("    # Watch current directory, run tests on changes");
+    println("    file_watcher . -- 'npm test'");
+    println("");
+    println("    # Watch src/ directory, compile TypeScript");
+    println("    file_watcher src/ -- 'tsc --build'");
+    println("");
+    println("    # Watch multiple paths with multiple commands");
+    println("    file_watcher src/ tests/ -- 'eslint {file}' 'npm test'");
+    println("");
+    println("    # Custom debounce time");
+    println("    file_watcher --debounce 1000 src/ -- 'make build'");
+    println("");
+    println("PLACEHOLDERS:");
+    println("    {file}  - Full path to changed file");
+    println("    {name}  - File name only");
+    println("    {dir}   - Directory containing the file");
+    println("");
+    println("OPTIONS:");
+    println("    --debounce <ms>    Debounce delay in milliseconds (default: 500)");
+    println("    --no-recursive     Don't watch subdirectories");
+    println("    --help, -h         Show this help message");
+}
+
+fn main() {
+    const args = std::env::args().collect::<Array<string>>();
+    
+    if args.len() < 2 || args.contains("--help") || args.contains("-h") {
+        print_help();
+        return;
+    }
+    
+    let mut watcher = FileWatcher::new();
+    let mut parsing_commands = false;
+    let mut i = 1;
+    
+    // Parse command line arguments
+    while i < args.len() {
+        const arg = &args[i];
+        
+        if arg == "--" {
+            parsing_commands = true;
+            i = i + 1;
+            continue;
+        }
+        
+        if arg == "--debounce" {
+            if i + 1 < args.len() {
+                const debounce = args[i + 1].parse::<int>().unwrap_or(500);
+                watcher.set_debounce(debounce);
+                i = i + 2;
+                continue;
+            }
+        }
+        
+        if arg == "--no-recursive" {
+            watcher.recursive = false;
+            i = i + 1;
+            continue;
+        }
+        
+        if parsing_commands {
+            watcher.add_command(arg.clone());
+        } else if !arg.starts_with("--") {
+            watcher.add_path(arg.clone());
+        }
+        
+        i = i + 1;
+    }
+    
+    // Default: watch current directory
+    if watcher.paths.is_empty() {
+        watcher.add_path(".");
+    }
+    
+    // Default: show changed files (no commands)
+    if watcher.commands.is_empty() {
+        println("No commands specified. Will only show file changes.");
+        watcher.add_command("echo 'File changed: {file}'");
+    }
+    
+    // Set up signal handler for Ctrl+C
+    signal(SIGINT, |signal| {
+        println("\nReceived interrupt signal. Stopping watcher...");
+        // TODO: Stop the watcher gracefully
+        exit(0);
+    });
+    
+    // Start watching
+    watcher.start().await;
+}

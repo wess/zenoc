@@ -3,6 +3,12 @@ build/
 *.o
 *.so
 *.a
+.claude
+TODO.md
+llm.txt
+
+# Generated C files from Zeno compilation
+build/*.c
 
 # Editor files
 .vscode/
@@ -157,6 +163,13 @@ tags
 
 # Local History for Visual Studio Code
 .history/
+
+# Node.js dependencies and build artifacts
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+.npm
 
 # Built Visual Studio Code Extensions
 *.vsix

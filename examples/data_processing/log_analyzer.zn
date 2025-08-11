@@ -1,0 +1,422 @@
+// Log Analyzer - Parse and analyze log files
+import { println, eprintln, read_file } from "std/io";
+import { HashMap } from "std/collections";
+import { Regex } from "std/regex";
+
+// Log level enumeration
+enum LogLevel {
+    Debug,
+    Info,
+    Warning,
+    Error,
+    Fatal
+}
+
+impl LogLevel {
+    fn from_string(s: string) -> Option<LogLevel> {
+        match s.to_lowercase() {
+            "debug" | "dbg" => Some(LogLevel::Debug),
+            "info" | "information" => Some(LogLevel::Info),
+            "warn" | "warning" => Some(LogLevel::Warning),
+            "error" | "err" => Some(LogLevel::Error),
+            "fatal" | "crit" | "critical" => Some(LogLevel::Fatal),
+            _ => None
+        }
+    }
+    
+    fn to_string(self) -> string {
+        match self {
+            LogLevel::Debug => "DEBUG",
+            LogLevel::Info => "INFO",
+            LogLevel::Warning => "WARN",
+            LogLevel::Error => "ERROR",
+            LogLevel::Fatal => "FATAL"
+        }
+    }
+    
+    fn priority(self) -> int {
+        match self {
+            LogLevel::Debug => 0,
+            LogLevel::Info => 1,
+            LogLevel::Warning => 2,
+            LogLevel::Error => 3,
+            LogLevel::Fatal => 4
+        }
+    }
+}
+
+// Parsed log entry
+struct LogEntry {
+    timestamp: string,
+    level: LogLevel,
+    component: string,
+    message: string,
+    raw_line: string
+}
+
+// Log analysis results
+struct LogAnalysis {
+    total_lines: int,
+    entries_parsed: int,
+    level_counts: HashMap<LogLevel, int>,
+    component_counts: HashMap<string, int>,
+    error_patterns: HashMap<string, int>,
+    time_range: (string, string),
+    top_errors: Array<(string, int)>
+}
+
+struct LogAnalyzer {
+    patterns: Array<LogPattern>,
+    min_level: LogLevel
+}
+
+struct LogPattern {
+    name: string,
+    regex: Regex,
+    timestamp_group: int,
+    level_group: int,
+    component_group: int,
+    message_group: int
+}
+
+extend LogAnalyzer {
+    fn new() -> LogAnalyzer {
+        let mut analyzer = LogAnalyzer {
+            patterns: Array::new(),
+            min_level: LogLevel::Debug
+        };
+        
+        // Add common log patterns
+        analyzer.add_default_patterns();
+        analyzer
+    }
+    
+    fn add_default_patterns(mut self) {
+        // Apache/Nginx combined log format
+        self.add_pattern(LogPattern {
+            name: "apache".to_string(),
+            regex: Regex::new(r#"(\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}) \[(\w+)\] \[(\w+)\] (.*)"#).unwrap(),
+            timestamp_group: 1,
+            level_group: 2,
+            component_group: 3,
+            message_group: 4
+        });
+        
+        // Standard application log format
+        self.add_pattern(LogPattern {
+            name: "standard".to_string(),
+            regex: Regex::new(r#"(\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}.\d{3}Z?) (\w+) \[([^\]]+)\] (.*)"#).unwrap(),
+            timestamp_group: 1,
+            level_group: 2,
+            component_group: 3,
+            message_group: 4
+        });
+        
+        // Syslog format
+        self.add_pattern(LogPattern {
+            name: "syslog".to_string(),
+            regex: Regex::new(r#"(\w{3} \d{2} \d{2}:\d{2}:\d{2}) (\w+) (\w+): (.*)"#).unwrap(),
+            timestamp_group: 1,
+            level_group: 3, // syslog has hostname at position 2
+            component_group: 3,
+            message_group: 4
+        });
+        
+        // JSON logs
+        self.add_pattern(LogPattern {
+            name: "json".to_string(),
+            regex: Regex::new(r#"\{"timestamp":"([^"]+)","level":"([^"]+)","component":"([^"]+)","message":"([^"]+)""#).unwrap(),
+            timestamp_group: 1,
+            level_group: 2,
+            component_group: 3,
+            message_group: 4
+        });
+    }
+    
+    fn add_pattern(mut self, pattern: LogPattern) {
+        self.patterns.push(pattern);
+    }
+    
+    fn set_min_level(mut self, level: LogLevel) {
+        self.min_level = level;
+    }
+    
+    fn analyze_file(self, file_path: string) -> Result<LogAnalysis, string> {
+        println($"Analyzing log file: {file_path}");
+        
+        const content = match read_file(file_path) {
+            Ok(content) => content,
+            Err(error) => return Err($"Failed to read file: {error}")
+        };
+        
+        self.analyze_content(content)
+    }
+    
+    fn analyze_content(self, content: string) -> Result<LogAnalysis, string> {
+        let mut analysis = LogAnalysis {
+            total_lines: 0,
+            entries_parsed: 0,
+            level_counts: HashMap::new(),
+            component_counts: HashMap::new(),
+            error_patterns: HashMap::new(),
+            time_range: ("".to_string(), "".to_string()),
+            top_errors: Array::new()
+        };
+        
+        const lines = content.lines();
+        analysis.total_lines = lines.len();
+        
+        let mut first_timestamp: Option<string> = None;
+        let mut last_timestamp: Option<string> = None;
+        
+        for line in lines {
+            if let Some(entry) = self.parse_line(line) {
+                // Check minimum level filter
+                if entry.level.priority() < self.min_level.priority() {
+                    continue;
+                }
+                
+                analysis.entries_parsed = analysis.entries_parsed + 1;
+                
+                // Update level counts
+                let count = analysis.level_counts.get(&entry.level).unwrap_or(&0) + 1;
+                analysis.level_counts.insert(entry.level, count);
+                
+                // Update component counts
+                let comp_count = analysis.component_counts.get(&entry.component).unwrap_or(&0) + 1;
+                analysis.component_counts.insert(entry.component.clone(), comp_count);
+                
+                // Track timestamps
+                if first_timestamp.is_none() {
+                    first_timestamp = Some(entry.timestamp.clone());
+                }
+                last_timestamp = Some(entry.timestamp.clone());
+                
+                // Analyze error patterns
+                if entry.level.priority() >= LogLevel::Error.priority() {
+                    self.extract_error_patterns(&entry, &mut analysis.error_patterns);
+                }
+            }
+        }
+        
+        // Set time range
+        analysis.time_range = (
+            first_timestamp.unwrap_or("N/A".to_string()),
+            last_timestamp.unwrap_or("N/A".to_string())
+        );
+        
+        // Generate top errors
+        analysis.top_errors = analysis.error_patterns
+            .iter()
+            .map(|(pattern, count)| (pattern.clone(), *count))
+            .collect();
+        
+        analysis.top_errors.sort_by(|a, b| b.1.cmp(&a.1)); // Sort by count descending
+        analysis.top_errors.truncate(10); // Top 10
+        
+        Ok(analysis)
+    }
+    
+    fn parse_line(self, line: string) -> Option<LogEntry> {
+        for pattern in self.patterns {
+            if let Some(captures) = pattern.regex.captures(line) {
+                if let (Some(ts), Some(level_str), Some(comp), Some(msg)) = (
+                    captures.get(pattern.timestamp_group),
+                    captures.get(pattern.level_group),
+                    captures.get(pattern.component_group),
+                    captures.get(pattern.message_group)
+                ) {
+                    if let Some(level) = LogLevel::from_string(level_str.as_str()) {
+                        return Some(LogEntry {
+                            timestamp: ts.as_str().to_string(),
+                            level,
+                            component: comp.as_str().to_string(),
+                            message: msg.as_str().to_string(),
+                            raw_line: line.to_string()
+                        });
+                    }
+                }
+            }
+        }
+        None
+    }
+    
+    fn extract_error_patterns(self, entry: &LogEntry, patterns: &mut HashMap<string, int>) {
+        const message = &entry.message;
+        
+        // Common error patterns
+        const error_regexes = [
+            (r"Connection refused", "Connection Refused"),
+            (r"Timeout", "Timeout"),
+            (r"Out of memory", "Out of Memory"),
+            (r"File not found", "File Not Found"),
+            (r"Permission denied", "Permission Denied"),
+            (r"Database.*error", "Database Error"),
+            (r"HTTP.*[45]\d\d", "HTTP 4xx/5xx Error"),
+            (r"Exception|Error|Fatal", "Exception/Error"),
+            (r"Failed to.*", "Operation Failed")
+        ];
+        
+        for (regex_str, pattern_name) in error_regexes {
+            if let Ok(regex) = Regex::new(regex_str) {
+                if regex.is_match(message) {
+                    let count = patterns.get(pattern_name).unwrap_or(&0) + 1;
+                    patterns.insert(pattern_name.to_string(), count);
+                }
+            }
+        }
+    }
+}
+
+fn print_analysis(analysis: &LogAnalysis) {
+    println("\n📊 Log Analysis Results");
+    println("========================");
+    
+    // Summary
+    println($"📄 Total lines: {analysis.total_lines}");
+    println($"✅ Parsed entries: {analysis.entries_parsed}");
+    println($"⚠️  Parse success rate: {(analysis.entries_parsed * 100 / analysis.total_lines.max(1))}%");
+    println($"⏱️  Time range: {analysis.time_range.0} to {analysis.time_range.1}");
+    println("");
+    
+    // Log level distribution
+    println("📈 Log Level Distribution:");
+    let mut level_vec: Array<(LogLevel, int)> = analysis.level_counts.iter()
+        .map(|(level, count)| (*level, *count))
+        .collect();
+    
+    level_vec.sort_by(|a, b| b.0.priority().cmp(&a.0.priority()));
+    
+    for (level, count) in level_vec {
+        const percentage = count * 100 / analysis.entries_parsed.max(1);
+        const icon = match level {
+            LogLevel::Debug => "🐛",
+            LogLevel::Info => "ℹ️",
+            LogLevel::Warning => "⚠️",
+            LogLevel::Error => "❌",
+            LogLevel::Fatal => "💀"
+        };
+        
+        println($"  {icon} {level.to_string():<8} {count:>8} ({percentage}%)");
+    }
+    println("");
+    
+    // Top components
+    println("🔧 Top Components:");
+    let mut comp_vec: Array<(string, int)> = analysis.component_counts.iter()
+        .map(|(comp, count)| (comp.clone(), *count))
+        .collect();
+    
+    comp_vec.sort_by(|a, b| b.1.cmp(&a.1));
+    comp_vec.truncate(10);
+    
+    for (component, count) in comp_vec {
+        const percentage = count * 100 / analysis.entries_parsed.max(1);
+        println($"  📦 {component:<20} {count:>8} ({percentage}%)");
+    }
+    println("");
+    
+    // Error patterns
+    if !analysis.top_errors.is_empty() {
+        println("🚨 Top Error Patterns:");
+        for (i, (pattern, count)) in analysis.top_errors.iter().enumerate() {
+            println($"  {i+1:>2}. {pattern:<30} {count:>5} occurrences");
+        }
+        println("");
+    }
+}
+
+fn print_help() {
+    println("Log Analyzer - Parse and analyze log files");
+    println("");
+    println("USAGE:");
+    println("    log_analyzer [OPTIONS] <log_file>");
+    println("");
+    println("EXAMPLES:");
+    println("    # Analyze a log file");
+    println("    log_analyzer /var/log/app.log");
+    println("");
+    println("    # Only show warnings and above");
+    println("    log_analyzer --min-level warn app.log");
+    println("");
+    println("    # Use custom pattern");
+    println("    log_analyzer --pattern 'custom' app.log");
+    println("");
+    println("OPTIONS:");
+    println("    --min-level <LEVEL>    Minimum log level (debug, info, warn, error, fatal)");
+    println("    --pattern <NAME>       Log pattern to use (apache, standard, syslog, json)");
+    println("    --json                 Output results as JSON");
+    println("    --help, -h             Show this help message");
+    println("");
+    println("SUPPORTED LOG FORMATS:");
+    println("    • Apache/Nginx: 2024-01-01 12:00:00 [INFO] [component] Message");
+    println("    • Standard:     2024-01-01T12:00:00.123Z INFO [component] Message");
+    println("    • Syslog:       Jan  1 12:00:00 host component: Message");
+    println("    • JSON:         {\"timestamp\":\"...\",\"level\":\"...\",\"component\":\"...\",\"message\":\"...\"}");
+}
+
+fn main() {
+    const args = std::env::args().collect::<Array<string>>();
+    
+    if args.len() < 2 || args.contains("--help") || args.contains("-h") {
+        print_help();
+        return;
+    }
+    
+    let mut analyzer = LogAnalyzer::new();
+    let mut log_file: Option<string> = None;
+    let mut json_output = false;
+    let mut i = 1;
+    
+    // Parse arguments
+    while i < args.len() {
+        match &args[i] {
+            "--min-level" => {
+                if i + 1 < args.len() {
+                    if let Some(level) = LogLevel::from_string(&args[i + 1]) {
+                        analyzer.set_min_level(level);
+                    } else {
+                        eprintln($"Invalid log level: {args[i + 1]}");
+                        return;
+                    }
+                    i = i + 1;
+                }
+            },
+            "--json" => {
+                json_output = true;
+            },
+            arg if !arg.starts_with("--") => {
+                log_file = Some(arg.clone());
+            },
+            _ => {
+                eprintln($"Unknown option: {args[i]}");
+                return;
+            }
+        }
+        i = i + 1;
+    }
+    
+    let file_path = match log_file {
+        Some(path) => path,
+        None => {
+            eprintln("No log file specified");
+            return;
+        }
+    };
+    
+    // Analyze the log file
+    match analyzer.analyze_file(file_path) {
+        Ok(analysis) => {
+            if json_output {
+                // TODO: Output as JSON
+                println("JSON output not yet implemented");
+            } else {
+                print_analysis(&analysis);
+            }
+        },
+        Err(error) => {
+            eprintln($"Analysis failed: {error}");
+            std::process::exit(1);
+        }
+    }
+}

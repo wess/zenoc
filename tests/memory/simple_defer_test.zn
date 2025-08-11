@@ -1,0 +1,5 @@
+fn main():void {
+    println("Before defer");
+    defer println("This runs at exit");
+    println("After defer");
+}

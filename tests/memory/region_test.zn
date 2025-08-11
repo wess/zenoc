@@ -1,0 +1,11 @@
+fn main() {
+    region temp {
+        let data: void* = region_alloc(100);
+        let more_data: void* = region_alloc(200);
+    }
+    
+    region {
+        let x: void* = region_alloc(50);
+        let y: void* = region_alloc(75);
+    }
+}

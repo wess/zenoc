@@ -1,0 +1,354 @@
+// JSON Formatter - Pretty print and validate JSON
+import { println, eprintln, read_file, write_file } from "std/io";
+import { String } from "std/string";
+
+struct JsonFormatter {
+    indent_size: int,
+    sort_keys: bool,
+    compact: bool
+}
+
+extend JsonFormatter {
+    fn new() -> JsonFormatter {
+        JsonFormatter {
+            indent_size: 2,
+            sort_keys: false,
+            compact: false
+        }
+    }
+    
+    fn format(self, json_text: string) -> Result<string, string> {
+        // Parse JSON (simplified - would need a proper JSON parser)
+        match self.parse_json(json_text) {
+            Ok(value) => {
+                if self.compact {
+                    Ok(self.format_compact(value))
+                } else {
+                    Ok(self.format_pretty(value, 0))
+                }
+            },
+            Err(error) => Err(error)
+        }
+    }
+    
+    fn parse_json(self, text: string) -> Result<JsonValue, string> {
+        // Simplified JSON parser - in real implementation would be more robust
+        let trimmed = text.trim();
+        
+        if trimmed.starts_with('{') && trimmed.ends_with('}') {
+            self.parse_object(trimmed)
+        } else if trimmed.starts_with('[') && trimmed.ends_with(']') {
+            self.parse_array(trimmed)
+        } else if trimmed.starts_with('"') && trimmed.ends_with('"') {
+            Ok(JsonValue::String(trimmed[1..-1].to_string()))
+        } else if trimmed == "true" {
+            Ok(JsonValue::Boolean(true))
+        } else if trimmed == "false" {
+            Ok(JsonValue::Boolean(false))
+        } else if trimmed == "null" {
+            Ok(JsonValue::Null)
+        } else {
+            // Try to parse as number
+            match trimmed.parse::<f64>() {
+                Ok(num) => Ok(JsonValue::Number(num)),
+                Err(_) => Err($"Invalid JSON: {trimmed}")
+            }
+        }
+    }
+    
+    fn parse_object(self, text: string) -> Result<JsonValue, string> {
+        // Simplified object parsing
+        let mut object = HashMap::new();
+        const content = &text[1..-1].trim(); // Remove { }
+        
+        if content.is_empty() {
+            return Ok(JsonValue::Object(object));
+        }
+        
+        // Split by commas (simplified - doesn't handle nested objects properly)
+        const pairs = content.split(',');
+        
+        for pair in pairs {
+            const kv = pair.trim().split(':');
+            if kv.len() != 2 {
+                return Err("Invalid object format");
+            }
+            
+            const key = kv[0].trim();
+            const value = kv[1].trim();
+            
+            // Remove quotes from key
+            const clean_key = if key.starts_with('"') && key.ends_with('"') {
+                key[1..-1].to_string()
+            } else {
+                key.to_string()
+            };
+            
+            const parsed_value = self.parse_json(value)?;
+            object.insert(clean_key, parsed_value);
+        }
+        
+        Ok(JsonValue::Object(object))
+    }
+    
+    fn parse_array(self, text: string) -> Result<JsonValue, string> {
+        let mut array = Array::new();
+        const content = &text[1..-1].trim(); // Remove [ ]
+        
+        if content.is_empty() {
+            return Ok(JsonValue::Array(array));
+        }
+        
+        // Split by commas (simplified)
+        const items = content.split(',');
+        
+        for item in items {
+            const parsed = self.parse_json(item.trim())?;
+            array.push(parsed);
+        }
+        
+        Ok(JsonValue::Array(array))
+    }
+    
+    fn format_pretty(self, value: JsonValue, depth: int) -> string {
+        const indent = " ".repeat(depth * self.indent_size);
+        const next_indent = " ".repeat((depth + 1) * self.indent_size);
+        
+        match value {
+            JsonValue::Object(obj) => {
+                if obj.is_empty() {
+                    return "{}";
+                }
+                
+                let mut result = "{\n";
+                let entries: Array<(string, JsonValue)> = obj.into_iter().collect();
+                
+                if self.sort_keys {
+                    entries.sort_by(|a, b| a.0.cmp(&b.0));
+                }
+                
+                for (i, (key, val)) in entries.iter().enumerate() {
+                    result.push_str(&next_indent);
+                    result.push_str(&format!("\"{}\": ", key));
+                    result.push_str(&self.format_pretty(val.clone(), depth + 1));
+                    
+                    if i < entries.len() - 1 {
+                        result.push_str(",");
+                    }
+                    result.push_str("\n");
+                }
+                
+                result.push_str(&indent);
+                result.push_str("}");
+                result
+            },
+            JsonValue::Array(arr) => {
+                if arr.is_empty() {
+                    return "[]";
+                }
+                
+                let mut result = "[\n";
+                
+                for (i, item) in arr.iter().enumerate() {
+                    result.push_str(&next_indent);
+                    result.push_str(&self.format_pretty(item.clone(), depth + 1));
+                    
+                    if i < arr.len() - 1 {
+                        result.push_str(",");
+                    }
+                    result.push_str("\n");
+                }
+                
+                result.push_str(&indent);
+                result.push_str("]");
+                result
+            },
+            JsonValue::String(s) => format!("\"{}\"", s),
+            JsonValue::Number(n) => n.to_string(),
+            JsonValue::Boolean(b) => b.to_string(),
+            JsonValue::Null => "null".to_string()
+        }
+    }
+    
+    fn format_compact(self, value: JsonValue) -> string {
+        match value {
+            JsonValue::Object(obj) => {
+                let mut result = "{";
+                let entries: Array<(string, JsonValue)> = obj.into_iter().collect();
+                
+                for (i, (key, val)) in entries.iter().enumerate() {
+                    result.push_str(&format!("\"{}\":", key));
+                    result.push_str(&self.format_compact(val.clone()));
+                    
+                    if i < entries.len() - 1 {
+                        result.push_str(",");
+                    }
+                }
+                
+                result.push_str("}");
+                result
+            },
+            JsonValue::Array(arr) => {
+                let mut result = "[";
+                
+                for (i, item) in arr.iter().enumerate() {
+                    result.push_str(&self.format_compact(item.clone()));
+                    
+                    if i < arr.len() - 1 {
+                        result.push_str(",");
+                    }
+                }
+                
+                result.push_str("]");
+                result
+            },
+            JsonValue::String(s) => format!("\"{}\"", s),
+            JsonValue::Number(n) => n.to_string(),
+            JsonValue::Boolean(b) => b.to_string(),
+            JsonValue::Null => "null".to_string()
+        }
+    }
+}
+
+// JSON value representation
+enum JsonValue {
+    Object(HashMap<string, JsonValue>),
+    Array(Array<JsonValue>),
+    String(string),
+    Number(f64),
+    Boolean(bool),
+    Null
+}
+
+fn print_help() {
+    println("JSON Formatter - Pretty print and validate JSON");
+    println("");
+    println("USAGE:");
+    println("    json_formatter [OPTIONS] [FILE]");
+    println("");
+    println("EXAMPLES:");
+    println("    # Format JSON from stdin");
+    println("    echo '{\"name\":\"John\",\"age\":30}' | json_formatter");
+    println("");
+    println("    # Format a JSON file");
+    println("    json_formatter data.json");
+    println("");
+    println("    # Compact format");
+    println("    json_formatter --compact data.json");
+    println("");
+    println("    # Sort keys alphabetically");
+    println("    json_formatter --sort-keys data.json");
+    println("");
+    println("    # Write to output file");
+    println("    json_formatter input.json --output formatted.json");
+    println("");
+    println("OPTIONS:");
+    println("    --compact          Output compact JSON (no pretty printing)");
+    println("    --sort-keys        Sort object keys alphabetically");
+    println("    --indent <SIZE>    Indentation size (default: 2)");
+    println("    --output <FILE>    Write to file instead of stdout");
+    println("    --validate         Only validate, don't format");
+    println("    --help, -h         Show this help message");
+}
+
+fn main() {
+    const args = std::env::args().collect::<Array<string>>();
+    
+    if args.len() < 2 || args.contains("--help") || args.contains("-h") {
+        print_help();
+        return;
+    }
+    
+    let mut formatter = JsonFormatter::new();
+    let mut input_file: Option<string> = None;
+    let mut output_file: Option<string> = None;
+    let mut validate_only = false;
+    let mut i = 1;
+    
+    // Parse arguments
+    while i < args.len() {
+        match &args[i] {
+            "--compact" => {
+                formatter.compact = true;
+            },
+            "--sort-keys" => {
+                formatter.sort_keys = true;
+            },
+            "--indent" => {
+                if i + 1 < args.len() {
+                    formatter.indent_size = args[i + 1].parse().unwrap_or(2);
+                    i = i + 1;
+                }
+            },
+            "--output" => {
+                if i + 1 < args.len() {
+                    output_file = Some(args[i + 1].clone());
+                    i = i + 1;
+                }
+            },
+            "--validate" => {
+                validate_only = true;
+            },
+            arg if !arg.starts_with("--") => {
+                input_file = Some(arg.clone());
+            },
+            _ => {
+                eprintln($"Unknown option: {args[i]}");
+                return;
+            }
+        }
+        i = i + 1;
+    }
+    
+    // Read input
+    const json_text = if let Some(file) = input_file {
+        match read_file(&file) {
+            Ok(content) => content,
+            Err(error) => {
+                eprintln($"Error reading file {file}: {error}");
+                return;
+            }
+        }
+    } else {
+        // Read from stdin
+        match std::io::read_to_string() {
+            Ok(content) => content,
+            Err(error) => {
+                eprintln($"Error reading from stdin: {error}");
+                return;
+            }
+        }
+    };
+    
+    // Process JSON
+    match formatter.format(json_text) {
+        Ok(formatted) => {
+            if validate_only {
+                println("✅ JSON is valid");
+                return;
+            }
+            
+            // Output result
+            if let Some(file) = output_file {
+                match write_file(&file, &formatted) {
+                    Ok(_) => {
+                        println($"✅ Formatted JSON written to {file}");
+                    },
+                    Err(error) => {
+                        eprintln($"Error writing to {file}: {error}");
+                    }
+                }
+            } else {
+                println(formatted);
+            }
+        },
+        Err(error) => {
+            if validate_only {
+                eprintln($"❌ JSON is invalid: {error}");
+            } else {
+                eprintln($"JSON formatting error: {error}");
+            }
+            std::process::exit(1);
+        }
+    }
+}

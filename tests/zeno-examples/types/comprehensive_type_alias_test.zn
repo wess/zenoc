@@ -1,0 +1,20 @@
+// Comprehensive TypeScript-style type alias test
+
+// Simple type aliases
+type MyInt = int;
+type MyString = string;
+type MyBool = boolean;
+
+// Public type aliases
+pub type UserId = int;
+pub type UserName = string;
+
+// Union type aliases
+type StringOrInt = string | int;
+type BoolOrInt = boolean | int;
+pub type FlexibleType = string | int | boolean;
+
+fn main():int {
+    // Test that all type aliases compile correctly
+    return 0;
+}

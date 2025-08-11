@@ -1,0 +1,10 @@
+fn main():void {
+    let shared_data = Arc.new("Hello from Arc!");
+    let clone1 = shared_data.clone();
+    let clone2 = shared_data.clone();
+    
+    println("Original:", shared_data);
+    println("Clone 1:", clone1);
+    println("Clone 2:", clone2);
+    println("Reference count:", Arc.strong_count(&shared_data));
+}

@@ -1,0 +1,4 @@
+fn main():int {
+    let result = 10 < 20;
+    return result;
+}

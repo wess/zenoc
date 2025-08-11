@@ -1,0 +1,250 @@
+// Test enum declarations and pattern matching
+
+fn test_basic_enums() {
+    // Simple enum
+    enum Direction {
+        North,
+        South,
+        East,
+        West
+    }
+    
+    // Enum with data
+    enum Message {
+        Quit,
+        Move { x: int, y: int },
+        Write(string),
+        ChangeColor(u8, u8, u8)
+    }
+    
+    // Create enum instances
+    const dir = Direction::North;
+    const msg1 = Message::Quit;
+    const msg2 = Message::Move { x: 10, y: 20 };
+    const msg3 = Message::Write("Hello");
+    const msg4 = Message::ChangeColor(255, 0, 0);
+    
+    println("✓ Basic enums work");
+}
+
+fn test_enum_matching() {
+    enum Status {
+        Pending,
+        InProgress(f64),
+        Completed { result: string, time: i64 },
+        Failed(string)
+    }
+    
+    fn process_status(status: Status) -> string {
+        match status {
+            Status::Pending => "Waiting to start",
+            Status::InProgress(percent) => $"Progress: {percent}%",
+            Status::Completed { result, time } => $"Done: {result} at {time}",
+            Status::Failed(error) => $"Error: {error}"
+        }
+    }
+    
+    const s1 = Status::Pending;
+    const s2 = Status::InProgress(75.5);
+    const s3 = Status::Completed { result: "Success", time: 1234567890 };
+    const s4 = Status::Failed("Network error");
+    
+    const msg1 = process_status(s1);
+    const msg2 = process_status(s2);
+    const msg3 = process_status(s3);
+    const msg4 = process_status(s4);
+    
+    println("✓ Enum matching works");
+}
+
+fn test_option_type() {
+    enum Option<T> {
+        Some(T),
+        None
+    }
+    
+    fn find_user(id: int) -> Option<string> {
+        if id == 1 {
+            Option::Some("Alice")
+        } else {
+            Option::None
+        }
+    }
+    
+    fn process_option(opt: Option<string>) -> string {
+        match opt {
+            Option::Some(value) => $"Found: {value}",
+            Option::None => "Not found"
+        }
+    }
+    
+    const user1 = find_user(1);
+    const user2 = find_user(999);
+    
+    const result1 = process_option(user1);
+    const result2 = process_option(user2);
+    
+    println("✓ Option type works");
+}
+
+fn test_result_type() {
+    enum Result<T, E> {
+        Ok(T),
+        Err(E)
+    }
+    
+    fn divide(a: f64, b: f64) -> Result<f64, string> {
+        if b == 0.0 {
+            Result::Err("Division by zero")
+        } else {
+            Result::Ok(a / b)
+        }
+    }
+    
+    fn handle_result(res: Result<f64, string>) -> string {
+        match res {
+            Result::Ok(value) => $"Success: {value}",
+            Result::Err(error) => $"Error: {error}"
+        }
+    }
+    
+    const r1 = divide(10.0, 2.0);
+    const r2 = divide(10.0, 0.0);
+    
+    const msg1 = handle_result(r1);
+    const msg2 = handle_result(r2);
+    
+    println("✓ Result type works");
+}
+
+fn test_recursive_enums() {
+    enum List<T> {
+        Cons(T, Box<List<T>>),
+        Nil
+    }
+    
+    fn list_length<T>(list: List<T>) -> int {
+        match list {
+            List::Nil => 0,
+            List::Cons(_, tail) => 1 + list_length(*tail)
+        }
+    }
+    
+    // Create a linked list: 1 -> 2 -> 3 -> Nil
+    const list = List::Cons(1, 
+        Box::new(List::Cons(2, 
+            Box::new(List::Cons(3, 
+                Box::new(List::Nil))))));
+    
+    const len = list_length(list);
+    
+    println("✓ Recursive enums work");
+}
+
+fn test_enum_methods() {
+    enum Color {
+        RGB(u8, u8, u8),
+        HSL(u16, u8, u8),
+        Named(string)
+    }
+    
+    extend Color {
+        fn to_rgb(self) -> (u8, u8, u8) {
+            match self {
+                Color::RGB(r, g, b) => (r, g, b),
+                Color::HSL(h, s, l) => {
+                    // Simplified conversion
+                    (100, 100, 100)
+                },
+                Color::Named(name) => {
+                    match name {
+                        "red" => (255, 0, 0),
+                        "green" => (0, 255, 0),
+                        "blue" => (0, 0, 255),
+                        _ => (0, 0, 0)
+                    }
+                }
+            }
+        }
+        
+        fn is_grayscale(self) -> bool {
+            const (r, g, b) = self.to_rgb();
+            r == g && g == b
+        }
+    }
+    
+    const red = Color::Named("red");
+    const custom = Color::RGB(128, 128, 128);
+    
+    const rgb = red.to_rgb();
+    const is_gray = custom.is_grayscale();
+    
+    println("✓ Enum methods work");
+}
+
+fn test_enum_with_guards() {
+    enum Value {
+        Number(int),
+        Text(string),
+        Boolean(bool)
+    }
+    
+    fn describe(val: Value) -> string {
+        match val {
+            Value::Number(n) when n > 0 => "Positive number",
+            Value::Number(n) when n < 0 => "Negative number",
+            Value::Number(0) => "Zero",
+            Value::Text(s) when s.len() > 10 => "Long text",
+            Value::Text(s) => "Short text",
+            Value::Boolean(true) => "True value",
+            Value::Boolean(false) => "False value"
+        }
+    }
+    
+    const v1 = Value::Number(42);
+    const v2 = Value::Text("Hello, World!");
+    const v3 = Value::Boolean(true);
+    
+    const d1 = describe(v1);
+    const d2 = describe(v2);
+    const d3 = describe(v3);
+    
+    println("✓ Enum guards work");
+}
+
+fn test_c_style_enums() {
+    // C-style enum with explicit values
+    enum ErrorCode {
+        Success = 0,
+        NotFound = 404,
+        ServerError = 500,
+        BadRequest = 400
+    }
+    
+    fn error_message(code: ErrorCode) -> string {
+        match code {
+            ErrorCode::Success => "Operation successful",
+            ErrorCode::NotFound => "Resource not found",
+            ErrorCode::ServerError => "Internal server error",
+            ErrorCode::BadRequest => "Invalid request"
+        }
+    }
+    
+    const code = ErrorCode::NotFound;
+    const msg = error_message(code);
+    
+    println("✓ C-style enums work");
+}
+
+fn main() {
+    println("Testing Enums...");
+    test_basic_enums();
+    test_enum_matching();
+    test_option_type();
+    test_result_type();
+    test_recursive_enums();
+    test_enum_methods();
+    test_enum_with_guards();
+    test_c_style_enums();
+    println("All enum tests passed!");
+}

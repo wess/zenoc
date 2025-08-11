@@ -1,0 +1,24 @@
+// Simple test for pipe operator without string interpolation
+
+fn double(x: int) -> int {
+    return x * 2;
+}
+
+fn add_five(x: int) -> int {
+    return x + 5;
+}
+
+fn print_int(x: int) {
+    println("Result calculated");
+}
+
+fn main() {
+    // Test basic pipe
+    let result = 10 |> double;
+    
+    // Test pipe chain
+    let result2 = 5 |> double |> add_five;
+    
+    // Test pipe to void function
+    result2 |> print_int;
+}

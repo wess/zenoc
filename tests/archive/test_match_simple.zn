@@ -1,0 +1,6 @@
+fn main():int {
+    match 42 {
+        42 => { return 1; }
+        _ => { return 0; }
+    }
+}

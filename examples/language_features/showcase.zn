@@ -67,6 +67,58 @@ fn process_data(input: string, multiplier: int, validate: bool) -> string {
     }
 }
 
+// ===== PIPE OPERATOR =====
+fn pipe_operator_examples() {
+    // Basic pipe operations
+    let result1 = 5 |> double |> add_one;
+    println($"5 |> double |> add_one = {result1}");  // 11
+    
+    // Data transformation pipeline
+    let numbers = [1, 2, 3, 4, 5];
+    let processed = numbers
+        |> filter_even
+        |> double_all
+        |> sum_array;
+    
+    // String processing chain
+    "  Hello, World!  "
+        |> trim
+        |> to_lowercase
+        |> add_exclamation
+        |> println;
+    
+    // HTTP request-style pipeline
+    "https://api.example.com/data"
+        |> fetch_url
+        |> parse_json
+        |> extract_users
+        |> count_active
+        |> format_result
+        |> log_output;
+}
+
+// Helper functions for pipe examples
+fn double(x: int) -> int { x * 2 }
+fn add_one(x: int) -> int { x + 1 }
+fn filter_even(arr: [int]) -> [int] { 
+    // Implementation would filter even numbers
+    arr
+}
+fn double_all(arr: [int]) -> [int] { 
+    // Implementation would double all numbers
+    arr 
+}
+fn sum_array(arr: [int]) -> int { 42 }  // Placeholder
+fn trim(s: string) -> string { s }
+fn to_lowercase(s: string) -> string { s }
+fn add_exclamation(s: string) -> string { $"{s}!" }
+fn fetch_url(url: string) -> string { "mock data" }
+fn parse_json(data: string) -> Map<string, int> { Map.new() }
+fn extract_users(data: Map<string, int>) -> [string] { ["user1", "user2"] }
+fn count_active(users: [string]) -> int { users.length() }
+fn format_result(count: int) -> string { $"Active users: {count}" }
+fn log_output(msg: string) { println(msg); }
+
 // ===== CONTROL FLOW =====
 fn control_flow_examples() {
     // If expressions

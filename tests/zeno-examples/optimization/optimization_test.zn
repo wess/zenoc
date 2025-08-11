@@ -1,0 +1,30 @@
+// Test compiler optimizations
+
+// Constant folding test
+fn constant_math():int {
+    let result = 10 + 5 * 2;  // Should fold to 20
+    return result;
+}
+
+// Dead code elimination test
+fn unused_function():int {
+    return 42;  // This should be eliminated
+}
+
+fn helper_function():int {
+    return 100;
+}
+
+pub fn public_function():int {
+    return helper_function();  // This keeps helper_function alive
+}
+
+fn main():int {
+    let value = constant_math();
+    let pub_value = public_function();
+    
+    // Simple arithmetic that can be folded
+    let folded = 3 + 4 * 2;  // Should become 11
+    
+    return 0;
+}

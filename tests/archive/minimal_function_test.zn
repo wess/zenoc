@@ -1,0 +1,4 @@
+fn main():int {
+    const x = 42;
+    return 0;
+}

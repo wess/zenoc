@@ -1,0 +1,47 @@
+// Comprehensive optimization test
+
+// Dead code - this should be eliminated
+fn completely_unused():int {
+    return 999;
+}
+
+// Dead code - this should also be eliminated  
+fn another_unused():int {
+    let dead_var = 42;
+    return dead_var;
+}
+
+// This should be kept (called by main)
+fn used_helper():int {
+    return 200;
+}
+
+// Public function - always kept
+pub fn public_api():int {
+    return 300;
+}
+
+// This should be kept (called by public function)
+fn internal_api():int {
+    return 400;
+}
+
+pub fn complex_public():int {
+    return internal_api();
+}
+
+fn main():int {
+    // Constant folding opportunities
+    let simple = 10 + 20;         // Should fold to 30
+    let complex = 5 * 4 + 2;      // Should fold to 22
+    let division = 100 / 4;       // Should fold to 25
+    let mixed = 3 + 2 * 5 - 1;    // Should fold to 12
+    
+    // Function call that keeps used_helper alive
+    let helper_result = used_helper();
+    
+    // This should keep complex_public and internal_api alive
+    let api_result = complex_public();
+    
+    return 0;
+}

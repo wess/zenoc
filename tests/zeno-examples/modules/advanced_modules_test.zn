@@ -1,0 +1,31 @@
+// Advanced Module Features Test
+
+// Test imports with proper symbol resolution
+import { println } from "std/io";
+
+// Test public types for header generation
+pub type ModuleId = int;
+pub type ModuleName = string;
+
+// Test public struct for header generation  
+pub struct Module {
+    id: ModuleId,
+    name: ModuleName,
+}
+
+// Test public function for header generation
+pub fn create_module(name: ModuleName):ModuleId {
+    return 1;
+}
+
+// Test private items (should not appear in header)
+type InternalData = string;
+fn internal_helper():int {
+    return 42;
+}
+
+fn main():int {
+    // Test that imports work
+    let id = create_module("test");
+    return 0;
+}

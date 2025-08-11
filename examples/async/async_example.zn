@@ -1,0 +1,71 @@
+// Async/Await Example - Simulating concurrent tasks
+
+async fn fetch_user(id: int) {
+    // Simulate network delay
+    await delay(100)
+    return id * 10  // Mock user data
+}
+
+async fn fetch_posts(user_id: int) {
+    // Simulate fetching posts for user
+    await delay(150)
+    return user_id + 5  // Mock post count
+}
+
+async fn fetch_comments(post_count: int) {
+    // Simulate fetching comments
+    await delay(50)
+    return post_count * 2  // Mock comment count
+}
+
+// Simulate an async delay (would be a real timer in practice)
+async fn delay(ms: int) {
+    let counter = 0
+    while counter < ms * 1000 {
+        counter = counter + 1
+    }
+    return ms
+}
+
+// Process user data with multiple async operations
+async fn process_user_data(user_id: int) {
+    // Fetch user information
+    let user = await fetch_user(user_id)
+    
+    // Fetch posts for this user
+    let posts = await fetch_posts(user)
+    
+    // Fetch comments on posts
+    let comments = await fetch_comments(posts)
+    
+    return comments
+}
+
+// Example of concurrent async operations
+async fn fetch_multiple_users() {
+    // In a real implementation, these could run concurrently
+    let user1 = await process_user_data(1)
+    let user2 = await process_user_data(2)
+    let user3 = await process_user_data(3)
+    
+    return user1 + user2 + user3
+}
+
+fn main() {
+    // Initialize the async runtime
+    zenoc_async_init()
+    
+    // Start async operations
+    let result_future = fetch_multiple_users()
+    
+    // Run the event loop until completion
+    event_loop_run(zenoc_event_loop)
+    
+    // Get the final result
+    let total = future_get_value(result_future)
+    
+    // Clean up async runtime
+    zenoc_async_cleanup()
+    
+    return 0
+}

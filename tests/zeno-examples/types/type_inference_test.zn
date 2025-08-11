@@ -1,0 +1,36 @@
+// Enhanced Type Inference Test
+
+fn main():int {
+    // Basic type inference
+    let x = 42;           // inferred as int
+    let pi = 3.14;        // inferred as f64
+    let name = "hello";   // inferred as string
+    let flag = true;      // inferred as bool
+    let status = :ok;     // inferred as atom
+    
+    // Numeric type inference with suffixes
+    let small_float = 3.14f;    // inferred as f32
+    let big_int = 9223372036854775807;  // inferred as i64
+    
+    // Expression type inference
+    let sum = x + pi;     // inferred as f64 (numeric promotion)
+    let greeting = "Hello, " + name;  // inferred as string
+    let comparison = x > 10;  // inferred as bool
+    
+    // Array type inference
+    let numbers = [1, 2, 3];     // inferred as Array<int>
+    let mixed = [1, 2.5, 3];     // inferred as Array<f64>
+    
+    // Complex expression inference
+    let complex = x * 2 + pi / 2.0;  // inferred as f64
+    
+    // Function call inference (would need function signature lookup)
+    let result = calculate_area(10.0, 5.0);  // inferred from function return
+    
+    return 0;
+}
+
+// Function with inferred return type from body
+fn calculate_area(width: f64, height: f64):f64 {
+    return width * height;  // return type inferred as f64
+}

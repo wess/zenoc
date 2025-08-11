@@ -1,0 +1,21 @@
+fn main():int {
+    // Test assignments
+    let x = 10;
+    x = 20;
+    
+    // Test binary operators  
+    let y = x + 15;
+    let z = y * 2;
+    
+    // Test comparison in if
+    if z > 50 {
+        // Test match statement
+        match 42 {
+            1 => { return 1; }
+            42 => { return z; }  
+            _ => { return 0; }
+        }
+    }
+    
+    return 0;
+}

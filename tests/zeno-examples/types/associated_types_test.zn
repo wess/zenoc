@@ -1,0 +1,110 @@
+// Associated Types Test - Advanced Protocol Features
+
+// Protocol with associated types
+protocol Iterator {
+    type Item          // Associated type declaration
+    
+    fn next():Option<Self::Item>
+    fn has_next():bool
+}
+
+// Protocol with constrained associated types
+protocol Collect {
+    type Item: Display     // Item must implement Display
+    type Collection
+    
+    fn collect():Self::Collection
+    fn add_item(item: Self::Item):void
+}
+
+// Generic protocol with associated types
+protocol IntoIterator<T> {
+    type Item = T         // Associated type with default
+    type IntoIter: Iterator
+    
+    fn into_iter():Self::IntoIter
+}
+
+// Struct that implements protocol with associated types
+struct StringVec {
+    items: Array<string>
+}
+
+// Implementation with associated type bindings
+extend StringVec: Iterator {
+    type Item = string    // Bind associated type to concrete type
+    
+    fn next():Option<string> {
+        // Implementation here
+        return Option::Some("hello");
+    }
+    
+    fn has_next():bool {
+        return true;
+    }
+}
+
+// Multiple protocol conformance with different type bindings
+extend StringVec: Collect {
+    type Item = string
+    type Collection = Array<string>
+    
+    fn collect():Array<string> {
+        return self.items;
+    }
+    
+    fn add_item(item: string):void {
+        self.items.push(item);
+    }
+}
+
+// Generic struct with associated type constraints
+struct Container<T> where T: Display + Clone {
+    data: T
+}
+
+extend Container<T>: IntoIterator<T> {
+    type Item = T
+    type IntoIter = SingleItemIterator<T>
+    
+    fn into_iter():SingleItemIterator<T> {
+        return SingleItemIterator::new(self.data);
+    }
+}
+
+// Helper iterator for single items
+struct SingleItemIterator<T> {
+    item: Option<T>
+}
+
+extend SingleItemIterator<T>: Iterator {
+    type Item = T
+    
+    fn next():Option<T> {
+        let result = self.item;
+        self.item = Option::None;
+        return result;
+    }
+    
+    fn has_next():bool {
+        return self.item.is_some();
+    }
+}
+
+// Type aliases with associated types
+type ItemType<I: Iterator> = I::Item;
+type CollectionItem = StringVec::Item;  // Resolves to string
+
+fn main():int {
+    let vec = StringVec::new();
+    
+    // Associated types in action
+    let item: StringVec::Item = "hello";  // Uses associated type
+    vec.add_item(item);
+    
+    // Generic function using associated types
+    let iter = vec.into_iter();
+    let next_item = iter.next();
+    
+    return 0;
+}

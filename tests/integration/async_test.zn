@@ -1,0 +1,39 @@
+// Simple async/await test
+
+async fn delay(ms: int) {
+    // Simulate delay - in real implementation would use timer
+    let i = 0
+    while i < ms * 1000 {
+        i = i + 1
+    }
+    return ms
+}
+
+async fn fetch_data() {
+    let result = await delay(100)
+    return result * 2
+}
+
+async fn process_async() {
+    let data = await fetch_data()
+    return data + 10
+}
+
+fn main() {
+    // Initialize async runtime
+    zenoc_async_init()
+    
+    // Start async operation
+    let future = process_async()
+    
+    // Run event loop
+    event_loop_run(zenoc_event_loop)
+    
+    // Get result
+    let result = future_get_value(future)
+    
+    // Clean up
+    zenoc_async_cleanup()
+    
+    return 0
+}

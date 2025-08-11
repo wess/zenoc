@@ -1,0 +1,207 @@
+// Pattern-Matching Macro System Tests
+
+// Basic type dispatch test
+@define type_test {
+    ($x:int) => {
+        "integer"
+    }
+    
+    ($x:string) => {
+        "string"
+    }
+    
+    ($x:boolean) => {
+        "boolean"
+    }
+    
+    ($x) => {
+        "unknown"
+    }
+}
+
+// Array/List creation macros
+@define make_array {
+    () => {
+        Array::new()
+    }
+    
+    ($single:expr) => {
+        let arr = Array::new()
+        arr.push($single)
+        arr
+    }
+    
+    ($first:expr, $second:expr) => {
+        let arr = Array::new()
+        arr.push($first)
+        arr.push($second)
+        arr
+    }
+}
+
+@define make_list {
+    () => {
+        List::new()
+    }
+    
+    ($item:expr) => {
+        let lst = List::new()
+        lst.add($item)
+        lst
+    }
+}
+
+// Debug print macro
+@define debug {
+    ($value:expr) => {
+        printf("DEBUG: %s = %s\n", stringify($value), $value)
+    }
+    
+    ($msg:string, $value:expr) => {
+        printf("DEBUG %s: %s\n", $msg, $value)
+    }
+}
+
+// Conditional macro
+@define when {
+    ($condition:expr, $then:expr) => {
+        if $condition {
+            $then
+        }
+    }
+    
+    ($condition:expr, $then:expr, $else:expr) => {
+        if $condition {
+            $then
+        } else {
+            $else
+        }
+    }
+}
+
+// Range creation macro
+@define range {
+    ($end:int) => {
+        0..$end
+    }
+    
+    ($start:int, $end:int) => {
+        $start..$end
+    }
+    
+    ($start:int, $end:int, $step:int) => {
+        // Custom range with step (would need iterator support)
+        $start..$end
+    }
+}
+
+// Test basic functionality
+fn test_type_dispatch() {
+    let result1 = type_test!(42)
+    let result2 = type_test!("hello")
+    let result3 = type_test!(true)
+    let result4 = type_test!(some_struct)
+    
+    // Results should be "integer", "string", "boolean", "unknown"
+    return 0
+}
+
+fn test_array_creation() {
+    let empty = make_array!()
+    let single = make_array!(1)
+    let pair = make_array!(1, 2)
+    
+    // Test that arrays were created properly
+    assert!(empty.length() == 0)
+    assert!(single.length() == 1)
+    assert!(pair.length() == 2)
+    
+    return 0
+}
+
+fn test_list_creation() {
+    let empty_list = make_list!()
+    let single_list = make_list!(10)
+    
+    assert!(empty_list.size() == 0)
+    assert!(single_list.size() == 1)
+    
+    return 0
+}
+
+fn test_debug_macro() {
+    let value = 42
+    debug!(value)
+    debug!("test", value * 2)
+    
+    return 0
+}
+
+fn test_conditional_macro() {
+    let x = 10
+    let result1 = when!(x > 5, "big")
+    let result2 = when!(x < 5, "small", "not small")
+    
+    return 0
+}
+
+fn test_range_macro() {
+    let r1 = range!(10)        // 0..10
+    let r2 = range!(5, 15)     // 5..15
+    let r3 = range!(0, 20, 2)  // 0..20 step 2
+    
+    return 0
+}
+
+// Integration test with memory management
+@define with_region {
+    ($name:ident, $size:int, $body:block) => {
+        region $name {
+            // Reserve $size bytes
+            $body
+        }
+    }
+}
+
+fn test_region_macro() {
+    with_region!(temp, 1024, {
+        let arr = make_array!(1, 2, 3, 4, 5)
+        debug!("array created", arr.length())
+    })
+    
+    return 0
+}
+
+// Async integration test
+@define async_test {
+    ($name:string, $body:block) => {
+        async {
+            debug!("Starting async test", $name)
+            $body
+            debug!("Completed async test", $name)
+        }
+    }
+}
+
+fn test_async_macro() {
+    let future = async_test!("example", {
+        await delay(100)
+        let result = make_array!(1, 2, 3)
+        return result.length()
+    })
+    
+    return 0
+}
+
+fn main() {
+    test_type_dispatch()
+    test_array_creation()
+    test_list_creation()
+    test_debug_macro()
+    test_conditional_macro()
+    test_range_macro()
+    test_region_macro()
+    test_async_macro()
+    
+    return 0
+}

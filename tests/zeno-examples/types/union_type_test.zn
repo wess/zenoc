@@ -1,0 +1,8 @@
+// Union type alias test
+
+type StringOrInt = string | int;
+pub type MyUnion = int | boolean;
+
+fn main():int {
+    return 0;
+}
