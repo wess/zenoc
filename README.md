@@ -58,7 +58,7 @@ sudo mv zeno /usr/local/bin/
 
 ```bash
 # Clone the repository
-git clone https://github.com/yourusername/zenoc.git
+git clone https://github.com/wess/zenoc.git
 cd zenoc
 
 # Build the compiler
