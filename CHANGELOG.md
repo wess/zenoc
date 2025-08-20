@@ -1,5 +1,22 @@
 # Changelog
 
+## [0.1.0] - 2025-08-20
+
+### Added
+- 🚀 Pipe operator (`|>`) for functional data transformation
+- 📝 VS Code extension with complete syntax highlighting
+- 🔧 Multi-platform builds (macOS, Linux, Windows)
+
+### Changed  
+- Updated language reference documentation
+- Improved transpiler with pipe operator support
+
+### Fixed
+- Various parser improvements
+- Memory management enhancements
+
+
+
 All notable changes to Zenoc will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
