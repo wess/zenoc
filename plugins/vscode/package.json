@@ -3,7 +3,7 @@
   "displayName": "Zenoc Language Support",
   "description": "Syntax highlighting and language support for Zenoc programming language",
   "version": "0.0.1",
-  "publisher": "zenoc",
+  "publisher": "wess",
   "engines": {
     "vscode": "^1.74.0"
   },
@@ -20,7 +20,7 @@
   ],
   "repository": {
     "type": "git",
-    "url": "https://github.com/yourusername/zenoc"
+    "url": "https://github.com/wess/zenoc"
   },
   "activationEvents": [
     "onLanguage:zenoc"

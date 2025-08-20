@@ -64,6 +64,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## Links
 
 - [Language Reference](docs/guides/LANGUAGE_REFERENCE.md)
-- [GitHub Repository](https://github.com/yourusername/zenoc)
+- [GitHub Repository](https://github.com/wess/zenoc)
 - [VS Code Marketplace](https://marketplace.visualstudio.com/items?itemName=zenoc.zenoc) (coming soon)
 - [Release Process](docs/development/RELEASE_PROCESS.md)

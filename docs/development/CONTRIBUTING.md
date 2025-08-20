@@ -34,7 +34,7 @@ Be respectful, inclusive, and constructive in all interactions.
 
 ### Building
 ```bash
-git clone https://github.com/yourusername/zenoc.git
+git clone https://github.com/wess/zenoc.git
 cd zenoc
 make
 ```

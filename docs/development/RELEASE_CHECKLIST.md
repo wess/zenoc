@@ -159,7 +159,7 @@ Thanks to all contributors who made this release possible!
 - Performance improvements
 - Better error messages
 
-Report issues: https://github.com/yourusername/zenoc/issues
+Report issues: https://github.com/wess/zenoc/issues
 ```
 
 ## Version Numbering

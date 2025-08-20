@@ -185,7 +185,7 @@ print_info "Check the Actions tab on GitHub to monitor the build progress."
 # Display next steps
 echo
 print_info "Next steps:"
-echo "  1. Monitor GitHub Actions: https://github.com/yourusername/zenoc/actions"
+echo "  1. Monitor GitHub Actions: https://github.com/wess/zenoc/actions"
 echo "  2. Review the draft release when builds complete"  
 echo "  3. Edit release notes if needed"
 echo "  4. Publish the release"
