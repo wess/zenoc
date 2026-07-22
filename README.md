@@ -192,3 +192,5 @@ Developers write simple code and the compiler handles all memory management auto
 ## License
 
 MIT
+
+♥ [Sponsor this project](https://github.com/sponsors/wess)
